@@ -230,3 +230,8 @@ svg { display: block; width: 100%; height: 100%; }
   .hero h1 { font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.vrow { display: flex; gap: 8px; align-items: center; }
+.vrow .input { font-size: 1rem; padding: 10px 12px; }
+.warn { background: #fff4e0; border-radius: 14px; padding: 12px; line-height: 1.7; font-size: .92rem; }
+.vrow .btn { white-space: nowrap; flex: none; }

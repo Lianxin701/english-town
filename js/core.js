@@ -73,26 +73,54 @@ ET.speech = (() => {
   function loadVoices() { try { voices = synth ? synth.getVoices() : []; } catch (e) { voices = []; } }
   if (synth) { loadVoices(); try { synth.addEventListener('voiceschanged', loadVoices); } catch (e) { /* 舊瀏覽器 */ } }
 
-  function pickVoice(lang) {
-    const l = lang.toLowerCase();
-    const exact = voices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-') === l);
-    const pref = exact.find(v => /google|samantha|natural|premium|enhanced/i.test(v.name));
-    if (pref) return pref;
-    if (exact[0]) return exact[0];
-    const base = l.split('-')[0];
-    return voices.find(v => v.lang && v.lang.toLowerCase().startsWith(base)) || null;
+  /* ---- 挑選聲音：中文一律優先台灣國語，英文挑清楚的聲音，也可以在設定頁自己選 ---- */
+  const norm = l => (l || '').toLowerCase().replace(/_/g, '-');
+  const isTW = v => /^zh-tw|^cmn-hant-tw|^zh-hant-tw/.test(norm(v.lang)) || /臺灣|台灣|taiwan/i.test(v.name);
+  const isEN = v => norm(v.lang).startsWith('en');
+  const isZh = v => /^(zh|cmn)/.test(norm(v.lang));
+  // macOS 的特效聲音（聽起來很怪），不要拿來念題目
+  const novelty = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|pipe organ|fred|junior|ralph/i;
+
+  function scoreVoice(v, kind) {
+    if (novelty.test(v.name)) return -100;
+    let s = 0;
+    if (/natural|neural|online|premium|enhanced|plus/i.test(v.name)) s += 40;
+    if (/google/i.test(v.name)) s += 30;
+    if (!v.localService) s += 5;
+    if (kind === 'en') {
+      const l = norm(v.lang);
+      if (l === 'en-us') s += 20; else if (l === 'en-gb') s += 12; else s += 4;
+      if (/samantha|ava|allison|aria|jenny|emma|guy|michelle|zoe|susan|serena/i.test(v.name)) s += 15;
+    } else {
+      if (isTW(v)) s += 100;
+      if (/hsiaochen|hsiaoyu|yunjhe|hanhan|yating|zhiwei|mei-?jia|meijia/i.test(v.name)) s += 20;
+    }
+    return s;
   }
+  function candidates(kind) {
+    const list = voices.filter(kind === 'en' ? isEN : isZh);
+    return list.map(v => ({ v, s: scoreVoice(v, kind) })).filter(x => x.s > -100).sort((a, b) => b.s - a.s).map(x => x.v);
+  }
+  function chosenVoice(kind) {
+    const st = ET.store.settings();
+    const uri = kind === 'en' ? st.voiceEn : st.voiceZh;
+    if (uri) { const v = voices.find(x => x.voiceURI === uri); if (v) return v; }
+    return candidates(kind)[0] || null;
+  }
+  function hasTaiwanVoice() { return voices.some(isTW); }
+  function listVoices(kind) { return candidates(kind); }
 
   function muted() { return ET.store.settings().muted; }
 
-  function speak(text, { lang = 'en-US', rate = 0.9, queue = false } = {}) {
+  function speak(text, { lang = 'en-US', rate = 0.9, queue = false, voice = null } = {}) {
     return new Promise(resolve => {
       if (!synth || muted() || !text) { resolve(); return; }
+      if (!voices.length) loadVoices();
       if (!queue) { try { synth.cancel(); } catch (e) { /* ignore */ } }
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang;
-      const v = pickVoice(lang);
-      if (v) u.voice = v;
+      const kind = /^zh/i.test(lang) ? 'zh' : 'en';
+      const v = voice || chosenVoice(kind);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang;
       u.rate = rate;
       let finished = false;
       const end = () => { if (!finished) { finished = true; resolve(); } };
@@ -102,8 +130,8 @@ ET.speech = (() => {
     });
   }
   function speakZh(text, opts = {}) {
-    const hasTW = voices.some(v => /zh[-_]TW/i.test(v.lang));
-    return speak(text, Object.assign({ lang: hasTW ? 'zh-TW' : 'zh-CN', rate: 1 }, opts));
+    // 中文念慢一點點比較清楚
+    return speak(text, Object.assign({ lang: 'zh-TW', rate: 0.92 }, opts));
   }
   function stop() { try { synth && synth.cancel(); } catch (e) { /* ignore */ } }
 
@@ -133,7 +161,7 @@ ET.speech = (() => {
     level: () => tone([523, 659, 784, 1047], { dur: 0.13 })
   };
 
-  return { speak, speakZh, stop, sfx };
+  return { speak, speakZh, stop, sfx, listVoices, chosenVoice, hasTaiwanVoice, reload: loadVoices };
 })();
 
 /* ---------- 間隔複習（Leitner 卡盒法） ----------

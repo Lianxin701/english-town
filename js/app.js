@@ -477,6 +477,16 @@ window.ET = window.ET || {};
     });
   }
 
+  function voiceOptions(kind) {
+    const st = S.settings();
+    const saved = kind === 'zh' ? st.voiceZh : st.voiceEn;
+    const list = SP.listVoices(kind);
+    if (!list.length) return '<option value="">（這台裝置沒有可用的語音）</option>';
+    const auto = SP.chosenVoice(kind);
+    const opts = list.map(v => `<option value="${esc(v.voiceURI)}" ${saved === v.voiceURI ? 'selected' : ''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join('');
+    return `<option value="" ${saved ? '' : 'selected'}>自動選擇：${auto ? esc(auto.name) : '—'}</option>${opts}`;
+  }
+
   /* ================= 設定與存檔 ================= */
   function screenSettings() {
     const st = S.settings();
@@ -486,7 +496,20 @@ window.ET = window.ET || {};
       <section class="panel">
         <h3>聲音</h3>
         <button class="btn" data-act="mute">${st.muted ? '🔇 目前：靜音（按一下開啟）' : '🔊 目前：有聲音（按一下靜音）'}</button>
-        <button class="btn ghost" data-act="test">🔊 測試英文發音</button>
+      </section>
+      <section class="panel">
+        <h3>選擇語音</h3>
+        <p class="muted">會用到的聲音由這台裝置提供，不同裝置會不一樣。建議選名稱有 Natural、Online、Google、Premium 或「增強」的，聽起來最清楚。</p>
+        <label class="lbl">中文語音（台灣國語優先）</label>
+        <div class="vrow"><select id="vzh" class="input">${voiceOptions('zh')}</select><button class="btn sm" data-act="testzh">🔊 試聽</button></div>
+        ${SP.hasTaiwanVoice() ? '' : `<p class="warn">⚠️ 這台裝置沒有台灣國語語音，目前用的是其他中文語音。可以這樣加裝：<br>
+          ・Mac／iPhone／iPad：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（台灣）→ 下載「美佳」（選「增強」版更清楚）<br>
+          ・Windows：設定 → 時間與語言 → 語音 → 新增語音 → 中文（台灣）<br>
+          ・Android：設定 → 文字轉語音 → Google 語音服務 → 安裝語音資料 → 中文（台灣）<br>
+          ・用 Edge 瀏覽器開啟，會有微軟的台灣自然語音（HsiaoChen、HsiaoYu）<br>
+          裝好後重新整理這個頁面。</p>`}
+        <label class="lbl">英文語音</label>
+        <div class="vrow"><select id="ven" class="input">${voiceOptions('en')}</select><button class="btn sm" data-act="testen">🔊 試聽</button></div>
       </section>
       <section class="panel">
         <h3>存檔</h3>
@@ -498,6 +521,14 @@ window.ET = window.ET || {};
       </section>
       ${list.length ? `<section class="panel"><h3>刪除玩家</h3>${list.map(p => `<div class="del-row"><span class="mini-av">${avatarSVG(p, true)}</span><b>${esc(p.name)}</b><button class="btn sm danger" data-act="del" data-arg="${p.id}">刪除</button></div>`).join('')}</section>` : ''}
       <p class="muted center">英文小鎮 English Town · 第 1 版</p>`);
+    ['zh', 'en'].forEach(kind => {
+      const sel = document.getElementById('v' + kind);
+      sel.onchange = () => {
+        if (kind === 'zh') st.voiceZh = sel.value || null; else st.voiceEn = sel.value || null;
+        S.save();
+        if (kind === 'zh') SP.speakZh('這是新的中文語音。'); else SP.speak('This is the new English voice.', { rate: 0.9 });
+      };
+    });
     document.getElementById('imp').onchange = e => {
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
@@ -510,7 +541,8 @@ window.ET = window.ET || {};
     bind($app, {
       back: screenProfiles,
       mute: () => { st.muted = !st.muted; S.save(); screenSettings(); },
-      test: () => SP.speak('Hello! Welcome to English Town.', { rate: 0.9 }),
+      testzh: () => SP.speakZh('歡迎來到英文小鎮！我們一起來學英文吧。'),
+      testen: () => SP.speak('Hello! I want an apple, please.', { rate: 0.9 }),
       export: () => {
         const blob = new Blob([S.exportJSON()], { type: 'application/json' });
         const a = document.createElement('a');
@@ -527,6 +559,14 @@ window.ET = window.ET || {};
       }
     });
   }
+
+  /* 有些瀏覽器的語音清單會晚一點才載入，載入後更新設定頁 */
+  try {
+    window.speechSynthesis && window.speechSynthesis.addEventListener('voiceschanged', () => {
+      SP.reload();
+      if (document.getElementById('vzh')) screenSettings();
+    });
+  } catch (e) { /* ignore */ }
 
   /* ---- 啟動 ---- */
   S.load();
