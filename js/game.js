@@ -1,0 +1,166 @@
+/* 遊戲規則：單元解鎖、等級、難度調整、出題 */
+window.ET = window.ET || {};
+
+ET.game = (() => {
+  const units = window.ET_UNITS;
+  const unitById = Object.fromEntries(units.map(u => [u.id, u]));
+  const allItems = units.flatMap(u => u.items.map(it => Object.assign(it, { unit: u.id })));
+  const itemById = Object.fromEntries(allItems.map(it => [it.id, it]));
+
+  const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  /* ---- 解鎖與等級 ---- */
+  function numbersOpen(p) { return p.level >= 2 || p.numbersUnlocked; }
+  function unlockedUnits(p) {
+    const list = ['alphabet', 'fruits'];
+    if (numbersOpen(p)) list.push('numbers');
+    return list;
+  }
+  function canCount(p) { return numbersOpen(p) && p.level >= 3; }
+  function xpNeed(level) { return 60 + 40 * level; }
+  function uiStage(p) { return p && p.level >= 4 ? 1 : 0; }
+
+  /* 升級時解鎖的內容（之後的階段會再加） */
+  const levelRewards = {
+    2: { zh: '數字屋開張了！可以學數字 1–20', en: 'The Number House is open!' },
+    3: { zh: '客人開始點「好幾個」水果了（例如 three apples）', en: 'Customers now order more than one!' },
+    4: { zh: '介面改成英文為主，中文變成小字提示', en: 'The menus are now in English first.' },
+    5: { zh: '新造型：禮帽', en: 'New look: top hat!' }
+  };
+
+  function addXp(p, amount) {
+    const ups = [];
+    p.xp += amount;
+    while (p.xp >= xpNeed(p.level)) {
+      p.xp -= xpNeed(p.level);
+      p.level++;
+      ups.push(p.level);
+    }
+    return ups;
+  }
+
+  /* ---- 難度：連對 3 題變難、連錯 2 題變簡單（不顯示給玩家） ---- */
+  function adapt(p, correct) {
+    if (correct) { p.streakRight++; p.streakWrong = 0; } else { p.streakWrong++; p.streakRight = 0; }
+    if (p.streakRight >= 3) { p.skill = Math.min(5, p.skill + 1); p.streakRight = 0; }
+    if (p.streakWrong >= 2) { p.skill = Math.max(1, p.skill - 1); p.streakWrong = 0; }
+  }
+  function speechRate(p) { return [0, 0.72, 0.8, 0.88, 0.95, 1.0][p.skill] || 0.85; }
+  function optionCount(p) { return [0, 2, 3, 4, 4, 5][p.skill] || 3; }
+
+  /* ---- 選字 ---- */
+  function poolFor(p) {
+    const unl = unlockedUnits(p);
+    let pick = unl;
+    if (p.focus && p.focus !== 'all' && unl.includes(p.focus) && Math.random() < 0.75) pick = [p.focus];
+    return allItems.filter(it => pick.includes(it.unit));
+  }
+  function freshOrder(p) {
+    // 各單元交錯介紹新單字，避免一直都是字母
+    const lists = unlockedUnits(p).map(u => unitById[u].items);
+    const out = []; const max = Math.max(...lists.map(l => l.length));
+    for (let i = 0; i < max; i++) lists.forEach(l => { if (l[i]) out.push(l[i]); });
+    return out;
+  }
+  function nextWord(p, ctx) {
+    return ET.srs.pick(p, poolFor(p), freshOrder(p), ctx);
+  }
+
+  /* ---- 出題 ---- */
+  const numWords = unitById.numbers.items.map(i => i.en);
+
+  function distractors(item, n) {
+    const same = unitById[item.unit].items.filter(i => i.id !== item.id);
+    return shuffle(same).slice(0, n);
+  }
+
+  function sentence(kind, item, n) {
+    if (item.type === 'fruit') {
+      if (kind === 'listen') return { en: `I want ${item.article} ${item.en}, please.`, zh: `我想要一個${item.zh}。` };
+      if (kind === 'word') return { en: 'What is this?', zh: '這是什麼？' };
+      if (kind === 'count') return { en: `I want ${numWords[n - 1]} ${item.plural}, please.`, zh: `我想要 ${n} 個${item.zh}。` };
+    }
+    if (item.type === 'letter') return { en: `Can I have the letter ${item.en}, please?`, zh: `可以給我字母 ${item.en} 嗎？` };
+    if (item.type === 'number') {
+      if (kind === 'listen') return { en: `Number ${item.en}, please!`, zh: `請給我數字${item.zh}！` };
+      return { en: 'What number is this?', zh: '這是數字幾？' };
+    }
+    return { en: item.en, zh: item.zh };
+  }
+
+  function build(p, item, { isNew = false, test = false } = {}) {
+    let kind = 'listen';
+    if (!isNew && !test) {
+      const kinds = ['listen', 'listen'];
+      const kidReader = p.ageGroup !== 'kid' || p.skill >= 4;
+      if (item.type !== 'letter' && p.skill >= 3 && kidReader) kinds.push('word');
+      if (item.type === 'fruit' && canCount(p) && p.skill >= 2) kinds.push('count', 'count');
+      kind = rand(kinds);
+    }
+    let nOpt = test ? (p.ageGroup === 'kid' ? 3 : 4) : optionCount(p);
+    if (isNew) nOpt = Math.min(nOpt, 3);
+
+    let options, n = 0;
+    if (kind === 'count') {
+      options = shuffle([item, ...distractors(item, p.skill >= 4 ? 2 : 1)]);
+      const maxN = p.ageGroup === 'kid' ? Math.min(5, 2 + p.skill) : Math.min(9, 3 + p.skill);
+      n = 2 + Math.floor(Math.random() * (maxN - 1));
+    } else {
+      options = shuffle([item, ...distractors(item, nOpt - 1)]);
+    }
+    const s = sentence(kind, item, n);
+    return { kind, item, options, n, say: s.en, zh: s.zh };
+  }
+
+  /* ---- 程度測驗題目：每個單元 3 題 ---- */
+  function placementItems() {
+    const pickFrom = (uid, filter) => shuffle(unitById[uid].items.filter(filter || (() => true))).slice(0, 3);
+    return [
+      ...pickFrom('alphabet'),
+      ...pickFrom('fruits'),
+      ...pickFrom('numbers', it => it.value <= 12)
+    ];
+  }
+  function applyPlacement(p, results) {
+    const byUnit = { alphabet: 0, fruits: 0, numbers: 0 };
+    let total = 0;
+    results.forEach(r => { if (r.correct) { byUnit[r.item.unit]++; total++; ET.srs.setKnown(p, r.item.id); } });
+    p.skill = total >= 8 ? 4 : total >= 6 ? 3 : total >= 3 ? 2 : 1;
+    if (p.ageGroup === 'kid') p.skill = Math.min(p.skill, 3);
+    if (byUnit.numbers >= 2) p.numbersUnlocked = true;
+    p.placementDone = true;
+    return { total, byUnit };
+  }
+
+  /* ---- 打卡天數 ---- */
+  function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  function markToday(p) { const t = today(); if (!p.days.includes(t)) p.days.push(t); if (p.days.length > 400) p.days = p.days.slice(-400); }
+  function streakDays(p) {
+    const set = new Set(p.days);
+    const d = new Date();
+    if (!set.has(today())) d.setDate(d.getDate() - 1);
+    let n = 0;
+    for (;;) {
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (!set.has(k)) break;
+      n++; d.setDate(d.getDate() - 1);
+    }
+    return n;
+  }
+
+  /* ---- 攤位布置 ---- */
+  const decorItems = [
+    { id: 'flowers', zh: '花盆', en: 'Flower pots', price: 30, icon: '🌷' },
+    { id: 'sign', zh: '招牌', en: 'Shop sign', price: 50, icon: '🪧' },
+    { id: 'lights', zh: '彩燈', en: 'Party lights', price: 80, icon: '💡' },
+    { id: 'umbrella', zh: '遮陽傘', en: 'Sun umbrella', price: 120, icon: '⛱️' }
+  ];
+
+  return {
+    units, unitById, allItems, itemById, rand, shuffle,
+    numbersOpen, unlockedUnits, canCount, xpNeed, uiStage, levelRewards, addXp,
+    adapt, speechRate, nextWord, build, placementItems, applyPlacement,
+    markToday, streakDays, decorItems
+  };
+})();

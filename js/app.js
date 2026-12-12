@@ -1,0 +1,535 @@
+/* 畫面與流程 */
+window.ET = window.ET || {};
+
+(() => {
+  const G = ET.game, S = ET.store, SP = ET.speech, A = ET.art;
+  const $app = document.getElementById('app');
+  const $modal = document.getElementById('modal-root');
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* 依程度切換介面語言：初級中文為主，Lv4 起英文為主 */
+  function L(zh, en) {
+    const p = S.current();
+    return G.uiStage(p)
+      ? `<span class="l-main">${en}</span><span class="l-sub">${zh}</span>`
+      : `<span class="l-main">${zh}</span><span class="l-sub">${en}</span>`;
+  }
+  function render(html) { SP.stop(); $app.innerHTML = html; window.scrollTo(0, 0); }
+  function bind(root, handlers) {
+    root.onclick = e => {
+      const el = e.target.closest('[data-act]');
+      if (!el || el.disabled || !root.contains(el)) return;
+      const fn = handlers[el.dataset.act];
+      if (fn) fn(el.dataset.arg, el, e);
+    };
+  }
+  function modal(html, actions) {
+    return new Promise(resolve => {
+      $modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">${html}
+        <div class="modal-actions">${actions.map(a => `<button class="btn ${a.cls || ''}" data-act="m" data-arg="${a.id}">${a.label}</button>`).join('')}</div></div></div>`;
+      bind($modal, { m: id => { $modal.innerHTML = ''; resolve(id); } });
+    });
+  }
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.innerHTML = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 1800);
+    setTimeout(() => t.remove(), 2300);
+  }
+  const avatarSVG = (p, happy) => A.animal(p.avatar.kind, null, { happy, hat: p.avatar.hat });
+
+  /* ================= 選玩家 ================= */
+  function screenProfiles() {
+    S.setCurrent(null);
+    const list = S.profiles();
+    const cards = list.map(p => `
+      <button class="pcard" data-act="choose" data-arg="${p.id}">
+        <div class="av">${avatarSVG(p, true)}</div>
+        <div class="pname">${esc(p.name)}</div>
+        <div class="pmeta">Lv ${p.level} · ⭐ ${ET.srs.learnedCount(p)} · 🔥 ${G.streakDays(p)}</div>
+      </button>`).join('');
+    let board = '';
+    if (list.length >= 2) {
+      const rows = list.map(p => ({ p, w: ET.srs.learnedThisWeek(p), d: G.streakDays(p) }))
+        .sort((a, b) => b.w - a.w || b.d - a.d)
+        .map((r, i) => `<li><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="mini-av">${avatarSVG(r.p, true)}</span><b>${esc(r.p.name)}</b><span>本週學會 ${r.w} 字</span><span>🔥 ${r.d} 天</span></li>`).join('');
+      board = `<section class="panel board"><h3>家庭排行榜 <small>Family board · 本週</small></h3><ol>${rows}</ol></section>`;
+    }
+    render(`
+      <header class="hero">
+        <div class="hero-art">${A.animal('fox', null, { happy: true, hat: 'cap' })}${A.fruit('apple')}${A.letter('A')}</div>
+        <h1>英文小鎮<span>English Town</span></h1>
+        <p>經營你的小店，跟居民用英文聊天，一邊玩一邊學英文！</p>
+      </header>
+      <section class="panel">
+        <h2>誰在玩？<small>Who's playing?</small></h2>
+        <div class="pgrid">${cards}
+          <button class="pcard add" data-act="add"><div class="plus">＋</div><div class="pname">新增玩家</div><div class="pmeta">New player</div></button>
+        </div>
+      </section>
+      ${board}
+      <footer class="foot"><button class="btn ghost" data-act="settings">⚙️ 設定與存檔 Settings</button></footer>`);
+    bind($app, {
+      choose: id => { S.setCurrent(id); SP.sfx.tap(); screenTown(); },
+      add: screenNewProfile,
+      settings: screenSettings
+    });
+  }
+
+  /* ================= 新增玩家 ================= */
+  function screenNewProfile() {
+    const kinds = Object.keys(A.animalKinds);
+    let chosen = { kind: kinds[0], age: null };
+    render(`
+      <header class="bar"><button class="btn ghost sm" data-act="back">← 返回</button><h2>新增玩家 <small>New player</small></h2></header>
+      <section class="panel form">
+        <label class="lbl">1. 你的名字 <small>Your name</small></label>
+        <input id="name" class="input" maxlength="12" placeholder="例如：小明 / Amy" autocomplete="off">
+        <label class="lbl">2. 選一個角色 <small>Pick a character</small></label>
+        <div class="avgrid">${kinds.map(k => `<button class="avpick ${k === chosen.kind ? 'on' : ''}" data-act="kind" data-arg="${k}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('')}</div>
+        <label class="lbl">3. 年齡 <small>Age</small></label>
+        <div class="agegrid">
+          <button class="agepick" data-act="age" data-arg="kid">🧒<b>小孩</b><span>3–10 歲・大圖＋全程語音</span></button>
+          <button class="agepick" data-act="age" data-arg="teen">🧑<b>青少年</b><span>11–18 歲</span></button>
+          <button class="agepick" data-act="age" data-arg="adult">🧑‍💼<b>成人</b><span>19 歲以上</span></button>
+        </div>
+        <p class="err" id="err"></p>
+        <button class="btn big primary" data-act="create">建立玩家 ✓</button>
+      </section>`);
+    bind($app, {
+      back: screenProfiles,
+      kind: (k, el) => { chosen.kind = k; $app.querySelectorAll('.avpick').forEach(b => b.classList.toggle('on', b === el)); SP.sfx.tap(); },
+      age: (a, el) => { chosen.age = a; $app.querySelectorAll('.agepick').forEach(b => b.classList.toggle('on', b === el)); SP.sfx.tap(); },
+      create: () => {
+        const name = document.getElementById('name').value.trim();
+        const err = document.getElementById('err');
+        if (!name) { err.textContent = '請輸入名字'; return; }
+        if (!chosen.age) { err.textContent = '請選擇年齡'; return; }
+        const p = S.createProfile({ name, avatar: { kind: chosen.kind, hat: null }, ageGroup: chosen.age });
+        S.setCurrent(p.id);
+        screenPlacementIntro();
+      }
+    });
+  }
+
+  /* ================= 程度測驗 ================= */
+  function screenPlacementIntro() {
+    const p = S.current();
+    render(`
+      <section class="panel center">
+        <div class="big-av">${avatarSVG(p, true)}</div>
+        <h2>歡迎來到英文小鎮，${esc(p.name)}！</h2>
+        <p class="lead">先玩 9 題小測驗，看看你已經會哪些英文。<br>不會的沒關係，猜猜看就好！</p>
+        <p class="muted">Let's find your English level. Just do your best!</p>
+        <div class="row">
+          <button class="btn big primary" data-act="start">開始測驗 ▶</button>
+          <button class="btn big ghost" data-act="skip">跳過，從零開始</button>
+        </div>
+      </section>`);
+    if (p.ageGroup === 'kid') SP.speakZh('歡迎來到英文小鎮！我們先玩幾題小測驗。');
+    bind($app, {
+      start: runPlacement,
+      skip: () => { p.placementDone = true; S.save(); screenTown(); }
+    });
+  }
+
+  async function runPlacement() {
+    const p = S.current();
+    const items = G.placementItems();
+    const results = [];
+    for (let i = 0; i < items.length; i++) {
+      const q = G.build(p, items[i], { test: true });
+      const r = await ask(q, { mode: 'test', i, total: items.length });
+      if (r.quit) { screenTown(); return; }
+      results.push({ item: items[i], correct: r.correct });
+    }
+    const res = G.applyPlacement(p, results);
+    S.save();
+    const startText = p.skill >= 3 ? '你已經有不錯的基礎，題目會難一點！' : p.skill === 2 ? '你會一些英文了，我們從簡單的開始。' : '我們從最基礎開始，慢慢來！';
+    render(`
+      <section class="panel center">
+        <div class="big-av">${avatarSVG(p, true)}</div>
+        <h2>測驗完成！<small>Done!</small></h2>
+        <p class="lead">答對 ${res.total} / ${items.length} 題</p>
+        <ul class="unit-score">
+          <li>${A.letter('A')}<span>字母 ${res.byUnit.alphabet}/3</span></li>
+          <li>${A.fruit('apple')}<span>水果 ${res.byUnit.fruits}/3</span></li>
+          <li>${A.number(3)}<span>數字 ${res.byUnit.numbers}/3</span></li>
+        </ul>
+        <p>${startText}${p.numbersUnlocked ? '<br>你認得數字，數字屋提早開張了！' : ''}</p>
+        <button class="btn big primary" data-act="go">走進小鎮 🏡</button>
+      </section>`);
+    SP.speak('Great job! Welcome to English Town!', { rate: 0.9 });
+    bind($app, { go: screenTown });
+  }
+
+  /* ================= 小鎮主畫面 ================= */
+  function screenTown() {
+    const p = S.current();
+    if (!p) { screenProfiles(); return; }
+    const need = G.xpNeed(p.level);
+    const focusUnit = p.focus !== 'all' && G.unitById[p.focus];
+    const nextReward = G.levelRewards[p.level + 1];
+    render(`
+      <header class="status">
+        <button class="who" data-act="switch" title="換玩家">${avatarSVG(p, true)}<span>${esc(p.name)}</span></button>
+        <div class="lv"><b>Lv ${p.level}</b><div class="xpbar"><i style="width:${Math.min(100, p.xp / need * 100)}%"></i></div><small>${p.xp}/${need} XP</small></div>
+        <div class="coins">🪙 <b>${p.coins}</b></div>
+      </header>
+      <section class="scene">${A.town(p, { numbersOpen: G.numbersOpen(p) })}</section>
+      <button class="btn huge primary" data-act="open">${L('🏪 開店做生意', '🏪 Open the shop')}</button>
+      <div class="menu">
+        <button class="mbtn" data-act="book">📖 ${L('單字圖鑑', 'Word book')}</button>
+        <button class="mbtn" data-act="focus">🎯 ${L('本週主題', 'Weekly theme')}<em>${focusUnit ? focusUnit.zh : '全部'}</em></button>
+        <button class="mbtn" data-act="decor">🎨 ${L('布置攤位', 'Decorate')}</button>
+        <button class="mbtn" data-act="switch">👥 ${L('換玩家', 'Switch player')}</button>
+      </div>
+      ${nextReward ? `<p class="next-reward">🎁 Lv ${p.level + 1}：${nextReward.zh}</p>` : ''}
+      <p class="stats">⭐ 已學會 ${ET.srs.learnedCount(p)} 個單字 · 🔥 連續 ${G.streakDays(p)} 天</p>`);
+    bind($app, {
+      open: runShift,
+      book: () => screenBook(G.unlockedUnits(p)[0]),
+      focus: screenFocus,
+      decor: screenDecor,
+      switch: screenProfiles
+    });
+  }
+
+  /* ================= 出題（開店與測驗共用） ================= */
+  function optionHTML(q, it, i) {
+    if (q.kind === 'word') return `<button class="opt word" data-act="pick" data-arg="${i}">${esc(it.en)}</button>`;
+    if (q.kind === 'count') return `<button class="opt pic" data-act="add" data-arg="${i}">${A.item(it)}<span class="plus-badge">＋</span></button>`;
+    return `<button class="opt pic" data-act="pick" data-arg="${i}" aria-label="option ${i + 1}">${A.item(it)}</button>`;
+  }
+
+  function ask(q, ctx) {
+    return new Promise(resolve => {
+      const p = S.current();
+      const test = ctx.mode === 'test';
+      const kid = p.ageGroup === 'kid';
+      const customer = A.randomCustomer();
+      let attempts = 0, done = false, basket = [], timer = null, result = null;
+      const rate = test ? 0.85 : G.speechRate(p);
+      const say = (slow) => SP.speak(q.say, { rate: slow ? 0.6 : rate });
+      const showText = q.kind === 'word';
+
+      const header = test
+        ? `<div class="qtop"><span>小測驗 ${ctx.i + 1} / ${ctx.total}</span><button class="btn ghost sm" data-act="quit">✕</button></div>`
+        : `<div class="qtop"><span>${L('客人', 'Customer')} ${ctx.i + 1} / ${ctx.total}</span><span class="coins">🪙 <b id="sc">${ctx.sh.coins}</b></span><button class="btn ghost sm" data-act="quit">${L('打烊', 'Close')}</button></div>`;
+      const instr = q.kind === 'word' ? (kid ? '選出正確的英文' : '選出正確的英文單字')
+        : q.kind === 'count' ? '聽客人要什麼、要幾個，點水果放進籃子，再交給客人'
+          : '仔細聽，客人想要什麼？';
+
+      render(`
+        ${header}
+        <section class="counter-stage">
+          <div class="customer" id="cust">${A.animal(customer.kind, null, { hat: customer.hat })}</div>
+          <div class="bubble">
+            ${q.kind === 'word' ? `<div class="bubble-item">${A.item(q.item)}</div>` : ''}
+            <p class="say ${showText ? '' : 'hidden'}" id="say">${esc(q.say)}</p>
+            <p class="say-zh hidden" id="sayzh">${esc(q.zh)}</p>
+            <div class="bubble-btns">
+              <button class="btn sm" data-act="replay">🔊 ${L('再聽一次', 'Again')}</button>
+              ${!test ? `<button class="btn sm ghost" data-act="slow">🐢 ${L('慢速', 'Slow')}</button>` : ''}
+              ${!showText && !test ? `<button class="btn sm ghost" data-act="reveal">👀 ${L('看英文', 'Show text')}</button>` : ''}
+              ${!test ? `<button class="btn sm ghost" data-act="zh">中</button>` : ''}
+            </div>
+          </div>
+        </section>
+        <p class="instr">${instr}</p>
+        ${q.kind === 'count' ? `<div class="basket"><div class="basket-items" id="bk"><span class="muted">🧺 籃子是空的</span></div><div class="row"><button class="btn sm ghost" data-act="clear">清空</button><button class="btn primary" data-act="give">交給客人 ✓</button></div></div>` : ''}
+        <div class="opts n${q.options.length} ${q.kind}" id="opts">${q.options.map((it, i) => optionHTML(q, it, i)).join('')}</div>
+        <div class="feedback" id="fb"></div>`);
+
+      const fb = document.getElementById('fb');
+      const reveal = () => document.getElementById('say').classList.remove('hidden');
+      const finish = (res) => { if (timer) clearTimeout(timer); resolve(res); };
+
+      function success() {
+        done = true;
+        reveal();
+        SP.sfx.good();
+        document.getElementById('cust').innerHTML = A.animal(customer.kind, null, { happy: true, hat: customer.hat });
+        const firstTry = attempts === 1;
+        const res = { correct: true, firstTry };
+        result = res;
+        if (test) { fb.innerHTML = `<div class="fb neutral">👍 好，下一題！</div>`; timer = setTimeout(() => finish(res), 700); return; }
+        const coins = firstTry ? 5 : 2;
+        ctx.sh.coins += coins;
+        document.getElementById('sc').textContent = ctx.sh.coins;
+        const praise = G.rand(['Thank you!', 'Great job!', 'Perfect!', 'Awesome!', 'Thanks a lot!']);
+        fb.innerHTML = `<div class="fb good">✅ ${praise} <span class="coin-pop">+${coins} 🪙</span></div><button class="btn primary" data-act="next">${L('下一位', 'Next')} ▶</button>`;
+        SP.speak(praise, { rate: 0.95 });
+        timer = setTimeout(() => finish(res), 2200);
+      }
+      function fail(el) {
+        SP.sfx.soft();
+        if (el) { el.classList.add('wrong'); el.disabled = true; }
+        if (test) { done = true; fb.innerHTML = `<div class="fb neutral">👍 好，下一題！</div>`; timer = setTimeout(() => finish({ correct: false, firstTry: false }), 700); return; }
+        if (attempts >= 2) {
+          done = true;
+          result = { correct: false, firstTry: false };
+          reveal();
+          $app.querySelectorAll('.opt').forEach((b, i) => { if (q.options[i].id === q.item.id) b.classList.add('right'); b.disabled = true; });
+          const ans = q.kind === 'count' ? `${q.n} × ${q.item.en}` : q.item.en;
+          fb.innerHTML = `<div class="fb learn">💡 ${L('答案是', 'The answer is')} <b>${esc(ans)}</b>（${esc(q.item.zh)}）</div><button class="btn primary" data-act="next">${L('下一位', 'Next')} ▶</button>`;
+          SP.speak(q.kind === 'word' ? q.item.en : q.say, { rate: 0.75 });
+          return;
+        }
+        reveal();
+        fb.innerHTML = `<div class="fb soft">🙂 ${L('再試一次！英文句子在上面，也可以按慢速再聽', 'Try again! Listen once more.')}</div>`;
+        SP.speak('Try again!', { rate: 0.9 }).then(() => say(true));
+      }
+      function renderBasket() {
+        const bk = document.getElementById('bk');
+        bk.innerHTML = basket.length ? basket.map(it => `<span class="bk-item">${A.item(it)}</span>`).join('') + `<b class="bk-count">${basket.length}</b>` : '<span class="muted">🧺 籃子是空的</span>';
+      }
+
+      bind($app, {
+        replay: () => say(false),
+        slow: () => say(true),
+        reveal,
+        zh: () => document.getElementById('sayzh').classList.remove('hidden'),
+        quit: () => finish({ quit: true }),
+        next: () => { if (result) finish(result); },
+        pick: (i, el) => {
+          if (done) return;
+          attempts++;
+          if (q.options[+i].id === q.item.id) { el.classList.add('right'); success(); } else fail(el);
+        },
+        add: i => {
+          if (done || basket.length >= 12) return;
+          SP.sfx.tap();
+          basket.push(q.options[+i]);
+          SP.speak(q.options[+i].en, { rate: 1 });
+          renderBasket();
+        },
+        clear: () => { basket = []; renderBasket(); },
+        give: () => {
+          if (done || !basket.length) return;
+          attempts++;
+          const ok = basket.length === q.n && basket.every(it => it.id === q.item.id);
+          if (ok) success(); else { basket = []; renderBasket(); fail(null); }
+        }
+      });
+      setTimeout(() => { if (!done) say(false); }, 300);
+    });
+  }
+
+  /* ---- 新單字介紹卡 ---- */
+  function introCard(item, i, total) {
+    return new Promise(resolve => {
+      const p = S.current();
+      render(`
+        <div class="qtop"><span>${L('客人', 'Customer')} ${i + 1} / ${total}</span></div>
+        <section class="panel intro">
+          <div class="tag">✨ ${L('新單字', 'New word')}</div>
+          <div class="intro-art">${A.item(item)}</div>
+          <div class="intro-en">${esc(item.en)}</div>
+          <div class="intro-zh">${esc(item.zh)}</div>
+          <p class="intro-ex">${esc(item.ex)}<br><small>${esc(item.exZh)}</small></p>
+          <div class="row">
+            <button class="btn" data-act="hear">🔊 ${L('聽發音', 'Listen')}</button>
+            <button class="btn primary big" data-act="ok">${L('我記住了！', 'Got it!')}</button>
+          </div>
+        </section>`);
+      const rate = G.speechRate(p);
+      const play = async () => {
+        await SP.speak(item.type === 'letter' ? `${item.en}. ${item.en}.` : item.en, { rate });
+        if (G.uiStage(p) === 0 && p.ageGroup === 'kid') await SP.speakZh(item.zh, { queue: true });
+        await SP.speak(item.ex, { rate, queue: true });
+      };
+      bind($app, { hear: play, ok: () => resolve() });
+      setTimeout(play, 300);
+    });
+  }
+
+  /* ================= 開店 ================= */
+  async function runShift() {
+    const p = S.current();
+    const total = 6;
+    const sh = { coins: 0, xp: 0, right: 0, served: 0, newWords: [], recent: [], newBudget: p.ageGroup === 'kid' ? 2 : 3 };
+    for (let i = 0; i < total; i++) {
+      const { item, isNew } = G.nextWord(p, sh);
+      if (isNew) { sh.newBudget--; sh.newWords.push(item); await introCard(item, i, total); }
+      const q = G.build(p, item, { isNew });
+      const r = await ask(q, { mode: 'shift', i, total, sh });
+      if (r.quit) break;
+      sh.served++;
+      ET.srs.mark(p, item.id, r.firstTry);
+      G.adapt(p, r.firstTry);
+      if (r.correct) sh.xp += r.firstTry ? 10 : 4;
+      if (r.firstTry) sh.right++;
+      sh.recent.push(item.id); if (sh.recent.length > 2) sh.recent.shift();
+      S.save();
+    }
+    if (sh.served === 0) { screenTown(); return; }
+    const perfect = sh.served === total && sh.right === total;
+    if (perfect) { sh.coins += 10; sh.xp += 10; }
+    p.coins += sh.coins;
+    const ups = G.addXp(p, sh.xp);
+    if (ups.includes(5) && !p.avatar.hat) p.avatar.hat = 'tophat';
+    G.markToday(p);
+    p.shifts = (p.shifts || 0) + 1;
+    S.save();
+    screenSummary(sh, ups, perfect);
+  }
+
+  function screenSummary(sh, ups, perfect) {
+    const p = S.current();
+    const upHTML = ups.map(l => `<div class="levelup">🎉 <b>Level ${l}!</b> ${G.levelRewards[l] ? esc(G.levelRewards[l].zh) : ''}</div>`).join('');
+    render(`
+      <section class="panel center summary">
+        <div class="big-av">${avatarSVG(p, true)}</div>
+        <h2>${L('打烊囉！', 'Shop closed!')}</h2>
+        ${upHTML}
+        <div class="sum-grid">
+          <div><b>${sh.right}/${sh.served}</b><span>一次就答對</span></div>
+          <div><b>+${sh.coins}</b><span>🪙 金幣</span></div>
+          <div><b>+${sh.xp}</b><span>經驗值 XP</span></div>
+        </div>
+        ${perfect ? '<p class="perfect">🌟 全部答對！額外獎勵 +10 🪙 +10 XP</p>' : ''}
+        ${sh.newWords.length ? `<h3>今天的新單字</h3><div class="newwords">${sh.newWords.map(it => `<button class="nw" data-act="say" data-arg="${it.id}">${A.item(it)}<b>${esc(it.en)}</b><small>${esc(it.zh)}</small></button>`).join('')}</div>` : ''}
+        <div class="row">
+          <button class="btn big primary" data-act="again">${L('再開一次店', 'Open again')}</button>
+          <button class="btn big ghost" data-act="town">${L('回小鎮', 'Back to town')}</button>
+        </div>
+      </section>`);
+    if (ups.length) { SP.sfx.level(); SP.speak(`Level up! You are now level ${p.level}!`); }
+    else SP.speak(perfect ? 'Perfect! Amazing work!' : 'Good job today!');
+    bind($app, {
+      again: runShift,
+      town: screenTown,
+      say: id => SP.speak(G.itemById[id].en, { rate: 0.85 })
+    });
+  }
+
+  /* ================= 單字圖鑑 ================= */
+  function screenBook(unitId) {
+    const p = S.current();
+    const unl = G.unlockedUnits(p);
+    const tabs = G.units.map(u => `<button class="tab ${u.id === unitId ? 'on' : ''} ${unl.includes(u.id) ? '' : 'locked'}" data-act="tab" data-arg="${u.id}">${unl.includes(u.id) ? '' : '🔒 '}${u.zh}</button>`).join('')
+      + window.ET_FUTURE_UNITS.map(u => `<button class="tab locked" disabled>🔒 ${u.zh}</button>`).join('');
+    const u = G.unitById[unitId];
+    const open = unl.includes(unitId);
+    const cells = u.items.map(it => {
+      const r = ET.srs.rec(p, it.id);
+      const stars = r ? Math.max(0, r.box - 1) : 0;
+      const cls = !r ? 'unseen' : r.box >= ET.srs.LEARNED_BOX ? 'learned' : 'learning';
+      return `<button class="wcell ${cls}" data-act="say" data-arg="${it.id}" ${open ? '' : 'disabled'}>
+        <div class="wart">${A.item(it)}</div><b>${esc(it.en)}</b><small>${r ? esc(it.zh) : '？'}</small>
+        <span class="stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span></button>`;
+    }).join('');
+    const learned = u.items.filter(it => ET.srs.isLearned(p, it.id)).length;
+    render(`
+      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>📖 ${L('單字圖鑑', 'Word book')}</h2></header>
+      <div class="tabs">${tabs}</div>
+      <p class="muted center">${open ? `${u.zh} ${u.en}：學會 ${learned} / ${u.items.length}（點單字聽發音，★ 越多越熟）` : `🔒 升到 Lv 2 就會開放`}</p>
+      <div class="wgrid">${cells}</div>`);
+    bind($app, {
+      back: screenTown,
+      tab: id => screenBook(id),
+      say: id => { const it = G.itemById[id]; SP.speak(it.type === 'letter' ? it.en : it.en, { rate: 0.85 }); }
+    });
+  }
+
+  /* ================= 本週主題 ================= */
+  function screenFocus() {
+    const p = S.current();
+    const unl = G.unlockedUnits(p);
+    const opt = (id, icon, zh, en, locked) => `<button class="fpick ${p.focus === id ? 'on' : ''}" data-act="set" data-arg="${id}" ${locked ? 'disabled' : ''}><span class="ficon">${icon}</span><b>${zh}</b><small>${en}${locked ? ' · 🔒' : ''}</small></button>`;
+    render(`
+      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>🎯 ${L('本週主題', 'Weekly theme')}</h2></header>
+      <p class="muted center">選一個主題，客人會比較常點這類東西。</p>
+      <div class="fgrid">
+        ${opt('all', '🌈', '全部混合', 'Everything', false)}
+        ${G.units.map(u => opt(u.id, u.icon, u.zh, u.en, !unl.includes(u.id))).join('')}
+        ${window.ET_FUTURE_UNITS.map(u => opt(u.id, u.icon, u.zh, u.en, true)).join('')}
+      </div>`);
+    bind($app, {
+      back: screenTown,
+      set: id => { p.focus = id; S.save(); SP.sfx.tap(); toast('主題已設定 ✓'); screenTown(); }
+    });
+  }
+
+  /* ================= 布置攤位 ================= */
+  function screenDecor() {
+    const p = S.current();
+    render(`
+      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>🎨 ${L('布置攤位', 'Decorate')}</h2><span class="coins">🪙 <b>${p.coins}</b></span></header>
+      <section class="scene">${A.town(p, { numbersOpen: G.numbersOpen(p) })}</section>
+      <div class="dgrid">${G.decorItems.map(d => {
+        const owned = p.decor.includes(d.id);
+        return `<button class="dcell ${owned ? 'owned' : ''}" data-act="buy" data-arg="${d.id}" ${owned ? 'disabled' : ''}>
+          <span class="dicon">${d.icon}</span><b>${d.zh}</b><small>${d.en}</small>
+          <span class="price">${owned ? '✓ 已擁有' : `🪙 ${d.price}`}</span></button>`;
+      }).join('')}</div>`);
+    bind($app, {
+      back: screenTown,
+      buy: id => {
+        const d = G.decorItems.find(x => x.id === id);
+        if (p.coins < d.price) { SP.sfx.soft(); toast(`還差 ${d.price - p.coins} 🪙，再開店賺一點吧！`); return; }
+        p.coins -= d.price; p.decor.push(id); S.save();
+        SP.sfx.coin(); toast(`買到${d.zh}了！`);
+        screenDecor();
+      }
+    });
+  }
+
+  /* ================= 設定與存檔 ================= */
+  function screenSettings() {
+    const st = S.settings();
+    const list = S.profiles();
+    render(`
+      <header class="bar"><button class="btn ghost sm" data-act="back">← 返回</button><h2>⚙️ 設定與存檔</h2></header>
+      <section class="panel">
+        <h3>聲音</h3>
+        <button class="btn" data-act="mute">${st.muted ? '🔇 目前：靜音（按一下開啟）' : '🔊 目前：有聲音（按一下靜音）'}</button>
+        <button class="btn ghost" data-act="test">🔊 測試英文發音</button>
+      </section>
+      <section class="panel">
+        <h3>存檔</h3>
+        <p class="muted">進度存在這台裝置的瀏覽器裡。換裝置時，先在舊裝置「匯出」，再到新裝置「匯入」。清除瀏覽器資料會讓進度消失，建議偶爾匯出備份。</p>
+        <div class="row">
+          <button class="btn" data-act="export">⬇️ 匯出全部進度</button>
+          <label class="btn ghost file-btn">⬆️ 匯入進度<input type="file" id="imp" accept="application/json,.json" hidden></label>
+        </div>
+      </section>
+      ${list.length ? `<section class="panel"><h3>刪除玩家</h3>${list.map(p => `<div class="del-row"><span class="mini-av">${avatarSVG(p, true)}</span><b>${esc(p.name)}</b><button class="btn sm danger" data-act="del" data-arg="${p.id}">刪除</button></div>`).join('')}</section>` : ''}
+      <p class="muted center">英文小鎮 English Town · 第 1 版</p>`);
+    document.getElementById('imp').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try { const r = S.importJSON(rd.result); toast(`匯入完成：新增 ${r.added} 位、更新 ${r.updated} 位`); screenSettings(); }
+        catch (err) { toast('這個檔案無法匯入'); }
+      };
+      rd.readAsText(f);
+    };
+    bind($app, {
+      back: screenProfiles,
+      mute: () => { st.muted = !st.muted; S.save(); screenSettings(); },
+      test: () => SP.speak('Hello! Welcome to English Town.', { rate: 0.9 }),
+      export: () => {
+        const blob = new Blob([S.exportJSON()], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `english-town-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      },
+      del: async id => {
+        const p = S.get(id);
+        const ans = await modal(`<h3>確定要刪除「${esc(p.name)}」嗎？</h3><p>這位玩家的所有進度都會消失，無法復原。</p>`,
+          [{ id: 'no', label: '取消', cls: 'ghost' }, { id: 'yes', label: '刪除', cls: 'danger' }]);
+        if (ans === 'yes') { S.remove(id); toast('已刪除'); screenSettings(); }
+      }
+    });
+  }
+
+  /* ---- 啟動 ---- */
+  S.load();
+  screenProfiles();
+  ET.debug = { screenTown, runShift, screenBook };
+})();
