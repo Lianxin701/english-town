@@ -492,7 +492,7 @@ window.ET = window.ET || {};
     const list = SP.listVoices(kind).slice(0, 5);
     if (!list.length) return '';
     const cur = SP.chosenVoice(kind);
-    const short = n => n.replace(/^Microsoft\s+/i, '').replace(/\s+Online\s*\(Natural\)/i, '').replace(/\s*-\s*.*$/, '');
+    const short = n => n.replace(/^Microsoft\s+/i, '').replace(/\s+Online\s*\(Natural\)/i, '').replace(/\s+-\s+.*$/, '');
     return `<div class="vcards">${list.map((v, i) => `<button class="vcard ${cur && cur.voiceURI === v.voiceURI ? 'on' : ''}" data-act="pickvoice" data-arg="${kind}|${esc(v.voiceURI)}">
       <b>${i + 1}. ${esc(short(v.name))}</b><small>${esc(v.lang)}${/natural|online|google|premium|enhanced/i.test(v.name) ? ' · 自然語音' : ''}</small><span>▶ 試聽並選用</span></button>`).join('')}</div>`;
   }
