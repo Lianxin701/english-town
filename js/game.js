@@ -160,7 +160,7 @@ ET.game = (() => {
   return {
     units, unitById, allItems, itemById, rand, shuffle,
     numbersOpen, unlockedUnits, canCount, xpNeed, uiStage, levelRewards, addXp,
-    adapt, speechRate, nextWord, build, placementItems, applyPlacement,
+    adapt, speechRate, nextWord, build, sentence, placementItems, applyPlacement,
     markToday, streakDays, decorItems
   };
 })();

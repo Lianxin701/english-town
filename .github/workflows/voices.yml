@@ -1,0 +1,47 @@
+name: 錄製語音
+
+# 到 GitHub 的 Actions 頁面，選「錄製語音」→「Run workflow」就會開始錄音。
+# 需要先在 Settings → Secrets and variables → Actions 設定：
+#   AZURE_SPEECH_KEY     Azure 語音資源的金鑰
+#   AZURE_SPEECH_REGION  Azure 語音資源的區域（例如 eastasia）
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voices
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 錄音
+        run: node tools/make-voices.mjs
+        env:
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+
+      - name: 儲存音檔
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio
+          if git diff --cached --quiet; then
+            echo "沒有新的音檔"
+          else
+            git commit -m "錄製語音檔"
+            git pull --rebase
+            git push
+          fi

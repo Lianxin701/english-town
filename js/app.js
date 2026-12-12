@@ -396,7 +396,7 @@ window.ET = window.ET || {};
           <button class="btn big ghost" data-act="town">${L('回小鎮', 'Back to town')}</button>
         </div>
       </section>`);
-    if (ups.length) { SP.sfx.level(); SP.speak(`Level up! You are now level ${p.level}!`); }
+    if (ups.length) { SP.sfx.level(); SP.speak('Level up! Great work!'); }
     else SP.speak(perfect ? 'Perfect! Amazing work!' : 'Good job today!');
     bind($app, {
       again: runShift,
@@ -514,7 +514,18 @@ window.ET = window.ET || {};
         </div>
       </section>
       <section class="panel">
-        <h3>選擇語音</h3>
+        <h3>聲音角色 <small>錄音室品質，每台裝置都一樣</small></h3>
+        <div class="vcards">${(ET.voicePacks || []).map(pk => {
+          const ready = SP.audioReady(pk);
+          const on = ready && (st.voicePack || ET.voicePacks[0].id) === pk.id && st.voicePack !== 'device';
+          return `<button class="vcard ${on ? 'on' : ''}" data-act="pack" data-arg="${pk.id}" ${ready ? '' : 'disabled'}>
+            <b>${esc(pk.name)}</b><small>${esc(pk.desc)}</small><span>${ready ? '▶ 試聽並選用' : '尚未錄音'}</span></button>`;
+        }).join('')}
+          <button class="vcard ${st.voicePack === 'device' || !(ET.voicePacks || []).some(pk => SP.audioReady(pk)) ? 'on' : ''}" data-act="pack" data-arg="device"><b>裝置內建語音</b><small>用這台裝置的聲音</small><span>▶ 選用</span></button>
+        </div>
+      </section>
+      <section class="panel">
+        <h3>裝置內建語音 <small>選「裝置內建語音」或沒有錄音時使用</small></h3>
         <p class="muted">聲音由這台裝置和瀏覽器提供。<b>用 Microsoft Edge 開啟最好聽</b>：中文有台灣的 HsiaoChen、HsiaoYu、YunJhe，英文有 Aria、Jenny、Ana（小孩聲）等自然語音。</p>
         <label class="lbl">中文語音（台灣國語優先）</label>
         ${voiceCards('zh')}
@@ -559,6 +570,10 @@ window.ET = window.ET || {};
     bind($app, {
       back: screenProfiles,
       mute: () => { st.muted = !st.muted; S.save(); screenSettings(); },
+      pack: id => {
+        st.voicePack = id; S.save(); screenSettings();
+        SP.speakZh('你好，歡迎來到英文小鎮！').then(() => SP.speak('Hello! I want an apple, please.', { rate: 0.9 }));
+      },
       pickvoice: arg => {
         const i = arg.indexOf('|'); const kind = arg.slice(0, i); const uri = arg.slice(i + 1);
         if (kind === 'zh') st.voiceZh = uri; else st.voiceEn = uri;

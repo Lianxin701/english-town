@@ -112,9 +112,63 @@ ET.speech = (() => {
 
   function muted() { return ET.store.settings().muted; }
 
-  function speak(text, { lang = 'en-US', rate = 0.9, queue = false, voice = null } = {}) {
+  /* ---- 預先錄好的 Azure 音檔 ---- */
+  let audioEl = null;
+  function currentPack() {
+    const st = ET.store.settings();
+    const packs = ET.voicePacks || [];
+    if (st.voicePack === 'device') return null;
+    const p = packs.find(x => x.id === st.voicePack) || packs[0];
+    return p && audioReady(p) ? p : null;
+  }
+  function audioReady(pack) {
+    const A = window.ET_AUDIO || {};
+    return !!(A[ET.voiceKey(pack.zh)] || A[ET.voiceKey(pack.en)]);
+  }
+  function audioFile(pack, kind, text) {
+    const v = pack[kind];
+    const key = ET.voiceKey(v);
+    const list = (window.ET_AUDIO || {})[key];
+    const h = ET.phraseHash(text);
+    return list && list.includes(h) ? `audio/${key}/${h}.mp3` : null;
+  }
+  function stopAudio() { if (audioEl) { try { audioEl.pause(); } catch (e) { /* ignore */ } audioEl = null; } }
+  function playFile(src, playbackRate) {
+    return new Promise(resolve => {
+      stopAudio();
+      const a = new Audio(src);
+      audioEl = a;
+      a.preservesPitch = true; a.mozPreservesPitch = true; a.webkitPreservesPitch = true;
+      a.playbackRate = playbackRate;
+      let done = false;
+      const end = ok => { if (!done) { done = true; resolve(ok); } };
+      a.onended = () => end(true);
+      a.onerror = () => end(false);
+      a.play().catch(() => end(false));
+      setTimeout(() => end(true), 12000);
+    });
+  }
+
+  function speak(text, opts = {}) {
+    const { lang = 'en-US', rate = 0.9, voice = null } = opts;
+    if (muted() || !text) return Promise.resolve();
+    const kind = /^zh/i.test(lang) ? 'zh' : 'en';
+    const pack = voice ? null : currentPack();
+    const src = pack && audioFile(pack, kind, text);
+    if (src) {
+      try { synth && synth.cancel(); } catch (e) { /* ignore */ }
+      // 音檔用「學習者語速」錄製；再依設定的語速和慢速播放調整
+      const sp = ET.store.settings().speed || 0.85;
+      const pr = Math.max(0.5, Math.min(1.5, (rate / 0.9) * (sp / 0.85)));
+      return playFile(src, pr).then(ok => ok ? undefined : speakDevice(text, opts));
+    }
+    return speakDevice(text, opts);
+  }
+
+  function speakDevice(text, { lang = 'en-US', rate = 0.9, queue = false, voice = null } = {}) {
     return new Promise(resolve => {
       if (!synth || muted() || !text) { resolve(); return; }
+      stopAudio();
       if (!voices.length) loadVoices();
       if (!queue) { try { synth.cancel(); } catch (e) { /* ignore */ } }
       const u = new SpeechSynthesisUtterance(text);
@@ -135,7 +189,7 @@ ET.speech = (() => {
     // 中文念慢一點點比較清楚
     return speak(text, Object.assign({ lang: 'zh-TW', rate: 0.92 }, opts));
   }
-  function stop() { try { synth && synth.cancel(); } catch (e) { /* ignore */ } }
+  function stop() { stopAudio(); try { synth && synth.cancel(); } catch (e) { /* ignore */ } }
 
   let ctx = null;
   function tone(freqs, { dur = 0.11, type = 'sine', vol = 0.18 } = {}) {
@@ -163,7 +217,7 @@ ET.speech = (() => {
     level: () => tone([523, 659, 784, 1047], { dur: 0.13 })
   };
 
-  return { speak, speakZh, stop, sfx, listVoices, chosenVoice, hasTaiwanVoice, reload: loadVoices };
+  return { speak, speakZh, stop, sfx, listVoices, chosenVoice, hasTaiwanVoice, reload: loadVoices, currentPack, audioReady };
 })();
 
 /* ---------- 間隔複習（Leitner 卡盒法） ----------
