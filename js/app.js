@@ -487,6 +487,16 @@ window.ET = window.ET || {};
     return `<option value="" ${saved ? '' : 'selected'}>自動選擇：${auto ? esc(auto.name) : '—'}</option>${opts}`;
   }
 
+  /* 推薦的 5 種聲音：點一下就選用並試聽 */
+  function voiceCards(kind) {
+    const list = SP.listVoices(kind).slice(0, 5);
+    if (!list.length) return '';
+    const cur = SP.chosenVoice(kind);
+    const short = n => n.replace(/^Microsoft\s+/i, '').replace(/\s+Online\s*\(Natural\)/i, '').replace(/\s*-\s*.*$/, '');
+    return `<div class="vcards">${list.map((v, i) => `<button class="vcard ${cur && cur.voiceURI === v.voiceURI ? 'on' : ''}" data-act="pickvoice" data-arg="${kind}|${esc(v.voiceURI)}">
+      <b>${i + 1}. ${esc(short(v.name))}</b><small>${esc(v.lang)}${/natural|online|google|premium|enhanced/i.test(v.name) ? ' · 自然語音' : ''}</small><span>▶ 試聽並選用</span></button>`).join('')}</div>`;
+  }
+
   /* ================= 設定與存檔 ================= */
   function screenSettings() {
     const st = S.settings();
@@ -505,8 +515,9 @@ window.ET = window.ET || {};
       </section>
       <section class="panel">
         <h3>選擇語音</h3>
-        <p class="muted">會用到的聲音由這台裝置提供，不同裝置會不一樣。建議選名稱有 Natural、Online、Google、Premium 或「增強」的，聽起來最清楚。</p>
+        <p class="muted">聲音由這台裝置和瀏覽器提供。<b>用 Microsoft Edge 開啟最好聽</b>：中文有台灣的 HsiaoChen、HsiaoYu、YunJhe，英文有 Aria、Jenny、Ana（小孩聲）等自然語音。</p>
         <label class="lbl">中文語音（台灣國語優先）</label>
+        ${voiceCards('zh')}
         <div class="vrow"><select id="vzh" class="input">${voiceOptions('zh')}</select><button class="btn sm" data-act="testzh">🔊 試聽</button></div>
         ${SP.hasTaiwanVoice() ? '' : `<p class="warn">⚠️ 這台裝置沒有台灣國語語音，目前用的是其他中文語音。可以這樣加裝：<br>
           ・Mac／iPhone／iPad：設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（台灣）→ 下載「美佳」（選「增強」版更清楚）<br>
@@ -515,6 +526,7 @@ window.ET = window.ET || {};
           ・用 Edge 瀏覽器開啟，會有微軟的台灣自然語音（HsiaoChen、HsiaoYu）<br>
           裝好後重新整理這個頁面。</p>`}
         <label class="lbl">英文語音</label>
+        ${voiceCards('en')}
         <div class="vrow"><select id="ven" class="input">${voiceOptions('en')}</select><button class="btn sm" data-act="testen">🔊 試聽</button></div>
       </section>
       <section class="panel">
@@ -547,6 +559,12 @@ window.ET = window.ET || {};
     bind($app, {
       back: screenProfiles,
       mute: () => { st.muted = !st.muted; S.save(); screenSettings(); },
+      pickvoice: arg => {
+        const i = arg.indexOf('|'); const kind = arg.slice(0, i); const uri = arg.slice(i + 1);
+        if (kind === 'zh') st.voiceZh = uri; else st.voiceEn = uri;
+        S.save(); screenSettings();
+        if (kind === 'zh') SP.speakZh('你好，歡迎來到英文小鎮！'); else SP.speak('Hello! I want an apple, please.', { rate: 0.9 });
+      },
       speed: v => { st.speed = +v; S.save(); screenSettings(); SP.speak('Hello! I want an apple, please.', { rate: 0.9 }); },
       testzh: () => SP.speakZh('歡迎來到英文小鎮！我們一起來學英文吧。'),
       testen: () => SP.speak('Hello! I want an apple, please.', { rate: 0.9 }),

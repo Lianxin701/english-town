@@ -90,7 +90,7 @@ ET.speech = (() => {
     if (kind === 'en') {
       const l = norm(v.lang);
       if (l === 'en-us') s += 20; else if (l === 'en-gb') s += 12; else s += 4;
-      if (/samantha|ava|allison|aria|jenny|emma|guy|michelle|zoe|susan|serena/i.test(v.name)) s += 15;
+      if (/samantha|ava|allison|aria|jenny|emma|guy|michelle|zoe|susan|serena|andrew|brian/i.test(v.name)) s += 15;
     } else {
       if (isTW(v)) s += 100;
       if (/hsiaochen|hsiaoyu|yunjhe|hanhan|yating|zhiwei|mei-?jia|meijia/i.test(v.name)) s += 20;
