@@ -498,6 +498,12 @@ window.ET = window.ET || {};
         <button class="btn" data-act="mute">${st.muted ? '🔇 目前：靜音（按一下開啟）' : '🔊 目前：有聲音（按一下靜音）'}</button>
       </section>
       <section class="panel">
+        <h3>語速</h3>
+        <div class="row" style="justify-content:flex-start;margin-top:4px">
+          ${[[0.65, '🐢 很慢'], [0.85, '🙂 慢（預設）'], [1, '🐇 正常']].map(([v, t]) => `<button class="btn sm ${(st.speed || 0.85) === v ? 'primary' : 'ghost'}" data-act="speed" data-arg="${v}">${t}</button>`).join('')}
+        </div>
+      </section>
+      <section class="panel">
         <h3>選擇語音</h3>
         <p class="muted">會用到的聲音由這台裝置提供，不同裝置會不一樣。建議選名稱有 Natural、Online、Google、Premium 或「增強」的，聽起來最清楚。</p>
         <label class="lbl">中文語音（台灣國語優先）</label>
@@ -541,6 +547,7 @@ window.ET = window.ET || {};
     bind($app, {
       back: screenProfiles,
       mute: () => { st.muted = !st.muted; S.save(); screenSettings(); },
+      speed: v => { st.speed = +v; S.save(); screenSettings(); SP.speak('Hello! I want an apple, please.', { rate: 0.9 }); },
       testzh: () => SP.speakZh('歡迎來到英文小鎮！我們一起來學英文吧。'),
       testen: () => SP.speak('Hello! I want an apple, please.', { rate: 0.9 }),
       export: () => {

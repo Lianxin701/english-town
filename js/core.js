@@ -121,7 +121,9 @@ ET.speech = (() => {
       const kind = /^zh/i.test(lang) ? 'zh' : 'en';
       const v = voice || chosenVoice(kind);
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang;
-      u.rate = rate;
+      // 語速：設定頁可選，預設「慢」
+      const sp = ET.store.settings().speed || 0.85;
+      u.rate = Math.max(0.4, Math.min(1.3, rate * sp));
       let finished = false;
       const end = () => { if (!finished) { finished = true; resolve(); } };
       u.onend = end; u.onerror = end;
