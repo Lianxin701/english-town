@@ -9,7 +9,7 @@ ET.town = (() => {
   const W = 400, H = 260;
   let timers = [];
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
-  function stop() { timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; }
+  function stop() { timers.forEach(t => { if (t && t.cancel) t.cancel(); else { clearTimeout(t); clearInterval(t); } }); timers = []; }
   const isNight = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
   const inner = P.inner;
   const fruitG = (id, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${inner(A.fruit(id))}</g>`;
@@ -169,26 +169,69 @@ ET.town = (() => {
         </svg>
         ${sc.spots.map(s => `<button class="spot" data-spot="${s.id}" style="left:${s.box[0] / W * 100}%;top:${s.box[1] / H * 100}%;width:${s.box[2] / W * 100}%;height:${s.box[3] / H * 100}%" aria-label="${s.zh} ${s.en}"><span class="spot-label">${L(s.zh, s.en)}</span></button>`).join('')}
         <div class="npcs"></div>
-        <div class="actor me" style="${pct(200, 236)}">${P.walker(p.avatar)}</div>
+        <div class="actor me"><div class="bodywrap">${P.walker(p.avatar)}</div></div>
       </div>`;
     const world = root.querySelector('.world');
-    const me = world.querySelector('.me');
-    const pos = { x: 200, y: 236 };
     let busy = false;
 
-    function moveTo(el, from, x, y, speed = 90) {
-      const dist = Math.hypot(x - from.x, y - from.y);
-      const ms = Math.max(250, dist / speed * 1000);
-      el.style.transitionDuration = ms + 'ms';
-      el.classList.add('walking');
-      el.classList.toggle('flip', x < from.x);
-      el.style.left = (x / W * 100) + '%';
-      el.style.top = (y / H * 100) + '%';
-      el.style.zIndex = Math.round(y);
-      from.x = x; from.y = y;
-      return new Promise(r => later(() => { el.classList.remove('walking'); r(); }, ms));
+    /* ---- 平順移動：每一畫面計算位置，起步加速、到點減速，腳步起伏跟著實際移動距離 ---- */
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const movers = new Set();
+    let raf = 0, last = 0;
+    function place(m) {
+      m.el.style.left = (m.x / W * 100) + '%';
+      m.el.style.top = (m.y / H * 100) + '%';
+      m.el.style.zIndex = m.el.classList.contains('me') ? 400 : Math.round(m.y);
     }
+    function tick(t) {
+      const dt = Math.min(0.05, (t - (last || t)) / 1000);
+      last = t;
+      movers.forEach(m => {
+        const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy);
+        if (d < 0.4) {
+          m.x = m.tx; m.y = m.ty; m.v = 0; place(m);
+          m.body.style.translate = '0 0'; m.body.style.rotate = '0deg';
+          m.el.classList.remove('walking');
+          movers.delete(m);
+          const r = m.done; m.done = null; if (r) r();
+          return;
+        }
+        // 加速（約 0.2 秒到全速）與到點前減速
+        const target = m.speed * Math.min(1, 0.25 + d / 14);
+        m.v += (target - m.v) * Math.min(1, dt * 9);
+        const step = Math.min(d, m.v * dt);
+        m.x += dx / d * step; m.y += dy / d * step;
+        m.phase += step * 0.16;
+        const amp = Math.min(1, m.v / m.speed);
+        m.body.style.translate = `0 ${(-Math.abs(Math.sin(m.phase)) * 2.6 * amp).toFixed(2)}px`;
+        m.body.style.rotate = `${(Math.sin(m.phase) * 1.6 * amp).toFixed(2)}deg`;
+        m.el.style.setProperty('--leg', `${(Math.sin(m.phase) * 20 * amp).toFixed(1)}deg`);
+        if (Math.abs(dx) > 1.5) m.el.classList.toggle('flip', dx < 0);
+        place(m);
+      });
+      raf = movers.size ? requestAnimationFrame(tick) : 0;
+      if (!raf) last = 0;
+    }
+    function mover(el, x, y, speed) {
+      const body = el.querySelector('.bodywrap');
+      const m = { el, body, x, y, tx: x, ty: y, v: 0, speed, phase: 0, done: null };
+      place(m);
+      return m;
+    }
+    function moveTo(m, x, y) {
+      m.tx = x; m.ty = y;
+      if (reduce) { m.x = x; m.y = y; place(m); return Promise.resolve(); }
+      m.el.classList.add('walking');
+      if (m.done) { const r = m.done; m.done = null; r(); }
+      return new Promise(res => {
+        m.done = res;
+        movers.add(m);
+        if (!raf) raf = requestAnimationFrame(tick);
+      });
+    }
+    timers.push({ cancel: () => cancelAnimationFrame(raf) });
 
+    const me = mover(world.querySelector('.me'), 200, 236, 105);
     const [wx0, wy0, wx1, wy1] = sc.walk;
     const clampW = (x, y) => [Math.max(wx0, Math.min(wx1, x)), Math.max(wy0, Math.min(wy1, y))];
 
@@ -201,14 +244,14 @@ ET.town = (() => {
         const s = sc.spots.find(x => x.id === spot.dataset.spot);
         busy = true;
         ET.speech.sfx.tap();
-        await moveTo(me, pos, s.door[0], s.door[1]);
+        await moveTo(me, s.door[0], s.door[1]);
         busy = false;
         onAction(s.id);
         return;
       }
       const r = world.getBoundingClientRect();
       const [x, y] = clampW((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
-      moveTo(me, pos, x, y);
+      moveTo(me, x, y);
     });
 
     /* 居民：在路上散步，點一下會打招呼 */
@@ -218,17 +261,18 @@ ET.town = (() => {
       const el = document.createElement('button');
       el.className = 'actor npc';
       el.setAttribute('aria-label', '居民 Neighbor');
-      const st = { x: wx0 + 40 + i * 110, y: wy0 + 10 + (i % 2) * 22 };
-      el.style.cssText = pct(st.x, st.y) + `;z-index:${Math.round(st.y)}`;
-      el.innerHTML = P.walker(av) + '<span class="say-bubble"></span>';
+      el.innerHTML = '<div class="bodywrap">' + P.walker(av) + '</div><span class="say-bubble"></span>';
       npcLayer.appendChild(el);
+      const m = mover(el, wx0 + 40 + i * 110, wy0 + 10 + (i % 2) * 22, 30 + Math.random() * 10);
+      el._m = m;
+      el.style.animationDelay = (-i * 0.9) + 's';
       const wander = () => {
         if (!el.isConnected) return;
         if (!el.classList.contains('talking')) {
-          const [x, y] = clampW(st.x + (Math.random() * 120 - 60), st.y + (Math.random() * 30 - 15));
-          moveTo(el, st, x, y, 35);
+          const [x, y] = clampW(m.x + (Math.random() * 120 - 60), m.y + (Math.random() * 30 - 15));
+          moveTo(m, x, y);
         }
-        later(wander, 3500 + Math.random() * 3000);
+        later(wander, 3500 + Math.random() * 3500);
       };
       later(wander, 1200 + i * 900);
       return el;
@@ -236,6 +280,8 @@ ET.town = (() => {
 
     function greet(el) {
       const g = Math.random() < 0.35 ? timeGreeting() : greetings[Math.floor(Math.random() * greetings.length)];
+      const m = el._m;
+      if (m) { m.tx = m.x; m.ty = m.y; el.classList.toggle('flip', me.x < m.x); }
       const b = el.querySelector('.say-bubble');
       b.innerHTML = `${g[0]}<small>${g[1]}</small>`;
       el.classList.add('talking');

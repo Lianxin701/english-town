@@ -414,3 +414,17 @@ body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body
 .world .actor { width: 10.5%; }
 .world .actor.npc { width: 10%; }
 @media (max-width: 560px) { .world .actor { width: 12.5%; } .world .actor.npc { width: 12%; } }
+
+/* ================= 平順走路（覆蓋舊的跳動動畫） ================= */
+.world .actor { transition: none !important; }
+.world .actor .bodywrap { width: 100%; height: 100%; transform-origin: 50% 100%; will-change: translate, rotate; }
+.world .actor .walker-svg, .world .actor .body-sprite { animation: none !important; transform: scaleX(1); transition: transform .2s ease; transform-origin: 50% 100%; }
+.world .actor.flip .walker-svg, .world .actor.flip .body-sprite { transform: scaleX(-1); }
+.world .actor.walking .leg-l, .world .actor.walking .leg-r { animation: none !important; }
+.world .actor .leg-l { transform-origin: 43px 108px; transform: rotate(var(--leg, 0deg)); }
+.world .actor .leg-r { transform-origin: 57px 108px; transform: rotate(calc(var(--leg, 0deg) * -1)); }
+.world .actor:not(.walking) .bodywrap { animation: breathe 3.4s ease-in-out infinite; }
+@keyframes breathe { 50% { scale: 1 1.012; } }
+.world .actor.npc.talking .bodywrap { animation: nod .5s ease-in-out 2; }
+@keyframes nod { 50% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) { .world .actor .bodywrap { animation: none !important; } }
