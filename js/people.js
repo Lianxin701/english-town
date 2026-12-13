@@ -164,6 +164,13 @@ ET.people = (() => {
     const shirt = isPic ? (av.set === 'adult' || av.style === 'adult' ? ['#3b4a5c', '#6b7b6a', '#8a6f5a', '#2f5d62', '#4a5a78'][(av.i || 0) % 5] : tops[(av.i || 0) % tops.length])
       : ({ cat: '#f2a541', bear: '#5bb08a', rabbit: '#e0709e', dog: '#4f9bd9', fox: '#9a6fd6', panda: '#e86b5f' }[av && av.kind] || '#4f9bd9');
     const pants = isPic ? '#3d4148' : '#6b5040';
+    const info = isPic ? picInfo(av.type === 'pic' ? av : legacyToPic(av)) : null;
+    if (info && info.body) {
+      /* 全身人物圖：高度 136，置中 */
+      const h = 136, w = Math.round(h * info.bw / info.bh);
+      return A.svg(`<ellipse cx="50" cy="136" rx="${Math.round(w * 0.42)}" ry="4" fill="#000" opacity=".15"/>
+        <image href="${info.body}" x="${50 - w / 2}" y="2" width="${w}" height="${h}"/>`, '0 0 100 140', 'walker-svg body-sprite');
+    }
     const head = isPic ? faceAt(av, 16, 0, 68) : `<g transform="translate(5 -2) scale(.9)">${inner(face(av, { happy: true }))}</g>`;
     return A.svg(`
       <ellipse cx="50" cy="136" rx="20" ry="4" fill="#000" opacity=".15"/>

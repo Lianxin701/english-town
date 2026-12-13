@@ -405,3 +405,12 @@ body[data-age="adult"] .mbtn .ico { width: 1.9em; height: 1.9em; }
 body[data-age="adult"] .btn.huge .ico { width: 1.5em; height: 1.5em; stroke: #fff; }
 body[data-age="adult"] h2 .ico { stroke: var(--red); }
 body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body[data-age="adult"] .next-reward .ico { stroke: var(--red); }
+/* 全身人物走路：輕輕上下跳＋左右擺動 */
+.actor .body-sprite { transform-origin: 50% 100%; }
+.actor.walking .body-sprite { animation: hop .32s ease-in-out infinite, waddle .64s ease-in-out infinite; }
+.actor.flip .body-sprite { transform: scaleX(-1); }
+@keyframes waddle { 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
+.actor.npc .body-sprite { filter: drop-shadow(0 1px 0 rgba(0,0,0,.08)); }
+.world .actor { width: 10.5%; }
+.world .actor.npc { width: 10%; }
+@media (max-width: 560px) { .world .actor { width: 12.5%; } .world .actor.npc { width: 12%; } }
