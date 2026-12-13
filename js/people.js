@@ -9,22 +9,32 @@ ET.people = (() => {
   const hairStyles = ['short', 'long', 'bun', 'curly', 'spiky', 'bob', 'buzz'];
   const rand = a => a[Math.floor(Math.random() * a.length)];
 
-  /* 頭髮：back 畫在臉後面，front 畫在臉前面 */
-  function hair(style, c) {
-    const back = {
-      long: `<path d="M24 40 C22 62 24 78 30 84 L70 84 C76 78 78 62 76 40Z" fill="${c}"/>`,
-      bob: `<path d="M24 40 C22 56 24 64 28 68 L72 68 C76 64 78 56 76 40Z" fill="${c}"/>`
-    }[style] || '';
-    const front = {
-      short: `<path d="M25 46 C22 18 78 18 75 46 C72 32 62 27 50 28 C40 28 30 32 25 46Z" fill="${c}"/>`,
-      long: `<path d="M25 48 C22 16 78 16 75 48 C70 30 58 26 46 30 C38 33 30 38 25 48Z" fill="${c}"/>`,
-      bun: `<circle cx="50" cy="14" r="10" fill="${c}"/><path d="M25 44 C24 18 76 18 75 44 C70 30 60 27 50 27 C40 27 30 30 25 44Z" fill="${c}"/>`,
-      curly: `<g fill="${c}">${[[30, 30], [40, 22], [52, 19], [63, 23], [71, 32], [25, 42], [75, 42]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10"/>`).join('')}</g>`,
-      spiky: `<path d="M24 44 L28 22 L36 30 L40 14 L48 26 L54 12 L60 26 L68 16 L70 30 L77 24 L76 44 C70 32 60 28 50 28 C40 28 30 32 24 44Z" fill="${c}"/>`,
-      bob: `<path d="M25 50 C22 16 78 16 75 50 C74 36 66 30 58 34 C50 28 36 30 25 50Z" fill="${c}"/>`,
-      buzz: `<path d="M27 40 C28 20 72 20 73 40 C68 30 32 30 27 40Z" fill="${c}" opacity=".9"/>`
-    }[style] || '';
+  /* 頭髮：先畫一整片髮量（在臉後面），再用「瀏海線」裁出蓋在額頭上的部分 */
+  let hairUid = 0;
+  function buildHair(spec, c) {
+    const id = 'hc' + (++hairUid) + Math.random().toString(36).slice(2, 6);
+    const cran = spec.cran || '';
+    const back = `${spec.back ? `<g fill="${c}">${spec.back}</g>` : ''}<g fill="${c}">${cran}${spec.extraBack || ''}</g>`;
+    const front = (spec.bang && cran ? `<defs><clipPath id="${id}"><path d="${spec.bang}"/></clipPath></defs><g fill="${c}" clip-path="url(#${id})">${cran}${spec.extraBack || ''}</g>` : '')
+      + (spec.top ? `<g fill="${c}">${spec.top}</g>` : '')
+      + (spec.line ? `<path d="${spec.line}" stroke="rgba(0,0,0,.22)" stroke-width="1.4" fill="none" stroke-linecap="round"/>` : '')
+      + (cran && !spec.noShine ? `<path d="${spec.shine || 'M38 19 C44 15.5 56 15.5 62 19'}" stroke="#fff" stroke-opacity=".22" stroke-width="3" fill="none" stroke-linecap="round"/>` : '');
     return { back, front };
+  }
+  const E = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+  /* 青少年：臉 cx50 cy48 rx24 ry26 */
+  const teenHair = {
+    short: { cran: E(50, 37, 27, 23), bang: 'M0 0 H100 V46 L76 46 C72 35 62 29 50 30 C40 31 32 35 26 44 L24 46 L0 46Z', line: 'M58 18 C55 22 54 26 55 30' },
+    long: { back: '<path d="M23 40 C17 64 19 86 30 93 C40 97 60 97 70 93 C81 86 83 64 77 40Z"/>', cran: E(50, 39, 28, 25), bang: 'M0 0 H100 V60 L76 60 C74 44 66 32 52 24 L50 27 L48 24 C34 32 26 44 24 60 L0 60Z', line: 'M50 15 L50 26' },
+    bun: { top: '<circle cx="50" cy="11" r="10"/>', cran: E(50, 37, 26.5, 23), bang: 'M0 0 H100 V44 L75 44 C71 32 61 26 49 26 C40 26 32 31 27 40 L25 44 L0 44Z', line: 'M44 18 C47 22 48 25 49 27', shine: 'M42 6 C46 3 53 3 57 6' },
+    curly: { cran: E(50, 37, 28, 24), extraBack: [[24, 40], [27, 27], [36, 17], [48, 13], [60, 14], [70, 21], [76, 32], [77, 44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9"/>`).join(''), bang: 'M0 0 H100 V48 L77 48 Q74 38 68 38 Q65 29 58 32 Q52 25 46 31 Q39 28 35 36 Q28 36 25 46 L0 48Z', noShine: true },
+    spiky: { cran: E(50, 36, 26.5, 22.5), top: '<path d="M27 30 L27 12 L36 22 L40 5 L48 19 L55 4 L60 19 L69 8 L70 23 L78 16 L75 32Z"/>', bang: 'M0 0 H100 V42 L75 42 L70 33 L64 39 L58 31 L52 38 L46 31 L40 38 L34 32 L28 40 L0 42Z', noShine: true },
+    bob: { back: '<path d="M22 40 C19 58 21 70 30 74 C40 77 60 77 70 74 C79 70 81 58 78 40Z"/>', cran: E(50, 39, 28.5, 25), bang: 'M0 0 H100 V44 C84 42 70 38 50 38 C30 38 16 42 0 44Z' },
+    buzz: { cran: E(50, 38, 25.5, 21.5), bang: 'M0 0 H100 V36 C82 32 66 28 50 28 C34 28 18 32 0 36Z', noShine: true }
+  };
+  function hair(style, c) {
+    const spec = teenHair[style] || teenHair.short;
+    return buildHair(spec, style === 'buzz' ? c + 'd0' : c);
   }
 
   function accessory(acc) {
@@ -42,23 +52,17 @@ ET.people = (() => {
   const adultTops = ['#3b4a5c', '#6b7b6a', '#8a6f5a', '#2f5d62', '#7a4e5c', '#4a5a78', '#b5a58a', '#5c6b73'];
   const adultHairStyles = ['side', 'ponytail', 'shortA', 'longA', 'bunA', 'wavy', 'bald'];
 
-  function adultHair(style, c) {
-    const back = {
-      longA: `<path d="M28 40 C26 64 28 80 34 86 L66 86 C72 80 74 64 72 40Z" fill="${c}"/>`,
-      ponytail: `<path d="M66 30 C82 34 84 56 76 70 C74 58 72 46 66 40Z" fill="${c}"/>`,
-      wavy: `<path d="M28 42 C24 58 30 66 26 76 L74 76 C70 66 76 58 72 42Z" fill="${c}"/>`
-    }[style] || '';
-    const front = {
-      side: `<path d="M29 44 C27 22 50 16 64 22 C72 26 73 34 72 44 C68 34 58 30 46 32 C40 33 33 37 29 44Z" fill="${c}"/><path d="M46 32 C44 28 46 24 50 22" stroke="${c}" stroke-width="2" fill="none"/>`,
-      ponytail: `<path d="M29 44 C27 20 73 20 71 44 C66 32 58 28 50 28 C42 28 34 32 29 44Z" fill="${c}"/>`,
-      shortA: `<path d="M29 42 C29 22 71 22 71 42 C67 33 60 30 50 30 C40 30 33 33 29 42Z" fill="${c}"/>`,
-      longA: `<path d="M29 46 C26 18 74 18 71 46 C68 34 60 28 52 30 C44 31 36 36 29 46Z" fill="${c}"/>`,
-      bunA: `<ellipse cx="50" cy="17" rx="9" ry="7" fill="${c}"/><path d="M29 43 C28 21 72 21 71 43 C67 31 58 28 50 28 C42 28 33 31 29 43Z" fill="${c}"/>`,
-      wavy: `<path d="M29 46 C24 20 76 20 71 46 C69 38 64 34 60 36 C56 30 46 30 42 35 C38 33 32 38 29 46Z" fill="${c}"/>`,
-      bald: `<path d="M30 40 C32 28 68 28 70 40 C66 34 34 34 30 40Z" fill="${c}" opacity=".35"/>`
-    }[style] || '';
-    return { back, front };
-  }
+  /* 成人：臉 cx50 cy47 rx21 ry25 */
+  const adultHairSpec = {
+    side: { cran: E(50, 36, 23.5, 21), bang: 'M0 0 H100 V44 L72 44 C69 33 60 27 48 28 C39 29 33 34 29 42 L28 44 L0 44Z', line: 'M42 17 C40 21 40 25 42 29', shine: 'M46 17 C52 15 58 16 63 19' },
+    shortA: { cran: E(50, 36, 23, 20.5), bang: 'M0 0 H100 V40 L72 40 C67 33 59 31 50 31 C41 31 33 33 28 40 L0 40Z', shine: 'M40 18 C46 15 54 15 60 18' },
+    longA: { back: '<path d="M27 40 C22 64 24 86 33 92 C42 96 58 96 67 92 C76 86 78 64 73 40Z"/>', cran: E(50, 38, 25, 23), bang: 'M0 0 H100 V58 L72 58 C71 44 64 32 51 25 L50 27 L49 25 C36 32 29 44 28 58 L0 58Z', line: 'M50 15 L50 25' },
+    bunA: { top: '<circle cx="50" cy="13" r="8"/>', cran: E(50, 36, 23.5, 21), bang: 'M0 0 H100 V40 L72 40 C68 31 60 27 51 27 C43 27 35 30 30 37 L28 40 L0 40Z', line: 'M44 18 C46 21 47 24 48 27', shine: 'M44 9 C47 6.5 53 6.5 56 9' },
+    ponytail: { back: '<path d="M68 30 C88 34 90 62 79 82 C77 68 75 52 66 40Z"/>', cran: E(50, 36, 23.5, 21), bang: 'M0 0 H100 V44 L72 44 C69 33 60 28 49 28 C40 29 33 33 29 40 L28 44 L0 44Z', line: 'M42 17 C40 21 40 25 42 29' },
+    wavy: { back: '<path d="M27 38 C20 50 26 60 21 70 C24 79 33 79 37 74 L63 74 C67 79 76 79 79 70 C74 60 80 50 73 38Z"/>', cran: E(50, 38, 26, 23), bang: 'M0 0 H100 V56 L73 56 C72 44 66 34 54 27 C52 26 51 25 50 25 C49 25 48 26 46 27 C34 34 28 44 27 56 L0 56Z', line: 'M50 15 L50 25' },
+    bald: { back: '<path d="M28.5 50 C27.5 42 29 38 31 36 L33 50Z M71.5 50 C72.5 42 71 38 69 36 L67 50Z"/>' }
+  };
+  function adultHair(style, c) { return buildHair(adultHairSpec[style] || adultHairSpec.side, c); }
   function adultAcc(acc, hairColor) {
     if (acc === 'glasses') return `<g fill="none" stroke="#3a3a42" stroke-width="1.8"><rect x="35" y="44" width="12" height="8" rx="2"/><rect x="53" y="44" width="12" height="8" rx="2"/><path d="M47 47 h6"/></g>`;
     if (acc === 'beard') return `<path d="M33 54 C34 70 44 76 50 76 C56 76 66 70 67 54 C62 62 56 62 50 62 C44 62 38 62 33 54Z" fill="${hairColor}" opacity=".9"/>`;
