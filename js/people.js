@@ -117,6 +117,11 @@ ET.people = (() => {
       ${accessory(av.acc)}`);
   }
 
+  /* ---------- 小孩版動物：3D 動物圖（assets/animals/） ---------- */
+  const ANIMALS = window.ET_ANIMALS || [];
+  const animalInfo = kind => ANIMALS.find(a => a.kind === kind) || ANIMALS[0];
+  const animalImg = kind => { const a = animalInfo(kind); return a ? `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><image href="${a.src}" x="4" y="4" width="92" height="92"/></svg>` : ''; };
+
   /* ---------- 頭像素材：去背的人物插圖（assets/avatars/） ---------- */
   const PICS = window.ET_AVATARS || { teen: [], adult: [] };
   const hashStr = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); };
@@ -144,9 +149,8 @@ ET.people = (() => {
     const age = p ? p.ageGroup : 'teen';
     const av = p ? p.avatar : null;
     if (age === 'kid') {
-      const kinds = Object.keys(A.animalKinds).filter(k => !av || k !== av.kind);
-      const hats = [null, 'bow', 'cap', 'flower', null];
-      return shuffle(kinds).slice(0, n).map((k, i) => ({ kind: k, hat: hats[i % hats.length] }));
+      const kinds = (ANIMALS.length ? ANIMALS.map(a => a.kind) : Object.keys(A.animalKinds)).filter(k => !av || k !== av.kind);
+      return shuffle(kinds).slice(0, n).map(k => ({ kind: k }));
     }
     const set = age === 'adult' ? 'adult' : 'teen';
     const mine = av && av.type === 'pic' && av.set === set ? av.i : (av && av.type === 'person' ? legacyToPic(av).i : -1);
@@ -164,6 +168,7 @@ ET.people = (() => {
   function face(av, opts = {}) {
     if (av && av.type === 'pic') return pic(av);
     if (av && av.type === 'person') return pic(legacyToPic(av));
+    if (ANIMALS.length) return animalImg((av && av.kind) || 'cat');
     return A.animal((av && av.kind) || 'cat', null, { happy: opts.happy, hat: av && av.hat });
   }
   /* 把頭像放進另一張 SVG 的指定位置（x, y, 大小） */
@@ -178,7 +183,7 @@ ET.people = (() => {
     const isPic = av && (av.type === 'pic' || av.type === 'person');
     const tops = ['#4f9bd9', '#2ec4b6', '#e86b5f', '#f2a541', '#9a6fd6', '#5bb08a', '#3b4a6b', '#e0709e', '#6b7b6a', '#8a6f5a'];
     const shirt = isPic ? (av.set === 'adult' || av.style === 'adult' ? ['#3b4a5c', '#6b7b6a', '#8a6f5a', '#2f5d62', '#4a5a78'][(av.i || 0) % 5] : tops[(av.i || 0) % tops.length])
-      : ({ cat: '#f2a541', bear: '#5bb08a', rabbit: '#e0709e', dog: '#4f9bd9', fox: '#9a6fd6', panda: '#e86b5f' }[av && av.kind] || '#4f9bd9');
+      : ((ANIMALS.length && av && animalInfo(av.kind) && animalInfo(av.kind).color) || '#4f9bd9');
     const pants = isPic ? '#3d4148' : '#6b5040';
     const info = isPic ? picInfo(av.type === 'pic' ? av : legacyToPic(av)) : null;
     if (info && info.body) {
@@ -187,7 +192,7 @@ ET.people = (() => {
       return A.svg(`<ellipse cx="50" cy="136" rx="${Math.round(w * 0.42)}" ry="4" fill="#000" opacity=".15"/>
         <image href="${info.body}" x="${50 - w / 2}" y="2" width="${w}" height="${h}"/>`, '0 0 100 140', 'walker-svg body-sprite');
     }
-    const head = isPic ? faceAt(av, 16, 0, 68) : `<g transform="translate(5 -2) scale(.9)">${inner(face(av, { happy: true }))}</g>`;
+    const head = isPic ? faceAt(av, 16, 0, 68) : (ANIMALS.length ? faceAt(av, 8, 0, 84) : `<g transform="translate(5 -2) scale(.9)">${inner(face(av, { happy: true }))}</g>`);
     return A.svg(`
       <ellipse cx="50" cy="136" rx="20" ry="4" fill="#000" opacity=".15"/>
       <g class="leg-l"><rect x="38" y="106" width="10" height="27" rx="5" fill="${pants}"/></g>
@@ -196,5 +201,5 @@ ET.people = (() => {
       ${head}`, '0 0 100 140', 'walker-svg');
   }
 
-  return { othersFor, picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
+  return { animals: ANIMALS, othersFor, picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
 })();

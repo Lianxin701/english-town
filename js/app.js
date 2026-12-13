@@ -93,7 +93,7 @@ window.ET = window.ET || {};
     }
     render(`
       <header class="hero">
-        <div class="hero-art">${A.animal('fox', null, { happy: true, hat: 'cap' })}${A.fruit('apple')}${A.letter('A')}</div>
+        <div class="hero-art">${ET.people.face({ kind: 'fox' })}${A.fruit('apple')}${A.letter('A')}</div>
         <h1>英文小鎮<span>English Town</span></h1>
         <p>經營你的小店，跟居民用英文聊天，一邊玩一邊學英文！</p>
       </header>
@@ -120,14 +120,15 @@ window.ET = window.ET || {};
 
   /* ================= 新增玩家 ================= */
   function screenNewProfile() {
-    const kinds = Object.keys(A.animalKinds);
+    const kinds = ET.people.animals.length ? ET.people.animals.map(a => a.kind) : Object.keys(A.animalKinds);
+    const kindZh = k => (ET.people.animals.find(a => a.kind === k) || A.animalKinds[k] || {}).zh || k;
     const presetsFor = () => chosen.age === 'adult' ? ET.people.presetsAdult : ET.people.presets;
     const chosen = { age: null, avatar: { kind: kinds[0], hat: null }, idx: 0 };
     const charGrid = () => {
       if (chosen.age === 'teen' || chosen.age === 'adult') {
         return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${esc(ET.people.picName(pr))}">${ET.people.face(pr)}<span>${esc(ET.people.picName(pr))}</span></button>`).join('');
       }
-      return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('');
+      return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${kindZh(k)}">${ET.people.face({ kind: k })}<span>${kindZh(k)}</span></button>`).join('');
     };
     render(`
       <header class="bar"><button class="btn ghost sm" data-act="back">← 返回</button><h2>新增玩家 <small>New player</small></h2></header>
