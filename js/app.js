@@ -14,7 +14,15 @@ window.ET = window.ET || {};
       ? `<span class="l-main">${en}</span><span class="l-sub">${zh}</span>`
       : `<span class="l-main">${zh}</span><span class="l-sub">${en}</span>`;
   }
-  function render(html) { SP.stop(); $app.innerHTML = html; window.scrollTo(0, 0); }
+  /* 依玩家年齡切換畫面風格：小孩＝繪本風、青少年＝遊戲風、成人＝簡潔風 */
+  function applyTheme() {
+    const p = S.current();
+    const age = p ? p.ageGroup : 'none';
+    document.body.dataset.age = age;
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.content = { teen: '#16213e', adult: '#f4f1ea' }[age] || '#f6c98a';
+  }
+  function render(html) { SP.stop(); applyTheme(); $app.innerHTML = html; window.scrollTo(0, 0); }
   function bind(root, handlers) {
     root.onclick = e => {
       const el = e.target.closest('[data-act]');

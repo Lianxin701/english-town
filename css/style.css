@@ -242,3 +242,70 @@ svg { display: block; width: 100%; height: 100%; }
 .vcard span { font-size: .8rem; color: var(--blue); font-weight: 700; }
 .vcard.on { box-shadow: inset 0 0 0 3px var(--red); background: #fff3ef; }
 .vcard:disabled { opacity: .5; cursor: default; }
+
+/* ================= 依年齡切換風格 ================= */
+/* 小孩：繪本風，再大一點、更活潑 */
+body[data-age="kid"] { font-size: 18.5px; }
+body[data-age="kid"] .btn.huge { min-height: 88px; font-size: 1.6rem; }
+body[data-age="kid"] .opt { border-radius: 26px; }
+body[data-age="kid"] .opt.pic svg { max-height: 170px; }
+body[data-age="kid"] .customer { animation: walkin .5s ease-out, bob 2.4s ease-in-out .5s infinite; }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+
+/* 青少年：手機遊戲風，深色、俐落 */
+body[data-age="teen"] {
+  --bg: #16213e; --paper: #1f2b4d; --ink: #eef2ff; --muted: #9fb0d6; --line: #2f3d66;
+  --red: #2ec4b6; --red-d: #1e9488; --green: #7bd389; --green-d: #4fae5e; --blue: #5aa9ff; --yellow: #ffd166;
+  --shadow: 0 4px 0 rgba(0, 0, 0, .35); --radius: 14px;
+  background: #16213e linear-gradient(160deg, #1b2a52 0%, #16213e 60%);
+  font-family: "Nunito", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+body[data-age="teen"] .btn, body[data-age="teen"] .mbtn, body[data-age="teen"] .opt, body[data-age="teen"] .pcard,
+body[data-age="teen"] .wcell, body[data-age="teen"] .dcell, body[data-age="teen"] .fpick, body[data-age="teen"] .vcard,
+body[data-age="teen"] .nw, body[data-age="teen"] .tab, body[data-age="teen"] .input, body[data-age="teen"] .avpick, body[data-age="teen"] .agepick {
+  background: #24325a; color: var(--ink); border-radius: 12px;
+}
+body[data-age="teen"] .btn.primary, body[data-age="teen"] .tab.on { background: var(--red); color: #0d1b2a; }
+body[data-age="teen"] .btn.ghost { background: transparent; }
+body[data-age="teen"] .status, body[data-age="teen"] .bubble { background: #24325a; }
+body[data-age="teen"] .bubble::before { border-right-color: #24325a; }
+body[data-age="teen"] .say.hidden { text-shadow: 0 0 14px rgba(238, 242, 255, .5); }
+body[data-age="teen"] .counter-stage { background: linear-gradient(#22345f, #1a2747); }
+body[data-age="teen"] .scene { box-shadow: 0 0 0 2px var(--line), 0 10px 30px rgba(0,0,0,.35); }
+body[data-age="teen"] .xpbar { background: #2f3d66; }
+body[data-age="teen"] .xpbar i { background: linear-gradient(90deg, #2ec4b6, #5aa9ff); }
+body[data-age="teen"] .fb.good { background: rgba(123, 211, 137, .15); color: #9ff0ad; }
+body[data-age="teen"] .fb.soft, body[data-age="teen"] .fb.learn, body[data-age="teen"] .fb.neutral,
+body[data-age="teen"] .next-reward, body[data-age="teen"] .basket, body[data-age="teen"] .intro-ex,
+body[data-age="teen"] .sum-grid div, body[data-age="teen"] .warn { background: #24325a; color: var(--ink); }
+body[data-age="teen"] .opt.right { background: rgba(123, 211, 137, .18); }
+body[data-age="teen"] .wcell.learned, body[data-age="teen"] .dcell.owned { background: rgba(123, 211, 137, .12); }
+body[data-age="teen"] .levelup { background: linear-gradient(90deg, #2ec4b6, #5aa9ff); color: #0d1b2a; }
+body[data-age="teen"] .tag { color: #0d1b2a; }
+body[data-age="teen"] .mbtn em, body[data-age="teen"] .ficon, body[data-age="teen"] .dicon { color: var(--red); }
+
+/* 成人：簡潔學習 App 風 */
+body[data-age="adult"] {
+  --bg: #f4f1ea; --paper: #ffffff; --ink: #24312b; --muted: #6b766f; --line: #e2ddd2;
+  --red: #2f6f5e; --red-d: #23574a; --green: #3f8f6b; --green-d: #2f6f52; --blue: #3b6ea5; --yellow: #e9c46a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .08); --radius: 12px;
+  background: #f4f1ea; font-size: 16px;
+  font-family: "Inter", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+body[data-age="adult"] .btn, body[data-age="adult"] .mbtn, body[data-age="adult"] .opt, body[data-age="adult"] .pcard,
+body[data-age="adult"] .wcell, body[data-age="adult"] .dcell, body[data-age="adult"] .vcard, body[data-age="adult"] .fpick {
+  border-radius: 10px; box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+}
+body[data-age="adult"] .btn.primary { box-shadow: none; }
+body[data-age="adult"] .btn.huge { min-height: 64px; font-size: 1.2rem; }
+body[data-age="adult"] .panel { box-shadow: inset 0 0 0 1px var(--line); }
+body[data-age="adult"] .opt { box-shadow: inset 0 0 0 1px var(--line); }
+body[data-age="adult"] .opt.right { box-shadow: inset 0 0 0 2px var(--green); }
+body[data-age="adult"] .opt.pic svg { max-height: 120px; }
+body[data-age="adult"] .say, body[data-age="adult"] .opt.word, body[data-age="adult"] .intro-en { font-family: inherit; }
+body[data-age="adult"] .counter-stage { background: #eef3f0; box-shadow: inset 0 0 0 1px var(--line); }
+body[data-age="adult"] .xpbar i { background: var(--red); }
+body[data-age="adult"] .customer, body[data-age="adult"] .intro-art, body[data-age="adult"] .opt.right,
+body[data-age="adult"] .levelup, body[data-age="adult"] .bk-item { animation: none; }
+body[data-age="adult"] .tab.on { background: var(--red); }
+body[data-age="adult"] .levelup { background: #eef3f0; }
