@@ -118,7 +118,7 @@ ET.speech = (() => {
     const st = ET.store.settings();
     const packs = ET.voicePacks || [];
     if (st.voicePack === 'device') return null;
-    const p = packs.find(x => x.id === st.voicePack) || packs[0];
+    const p = packs.find(x => x.id === st.voicePack) || packs.find(x => x.id === ET.defaultVoicePack) || packs[0];
     return p && audioReady(p) ? p : null;
   }
   function audioReady(pack) {

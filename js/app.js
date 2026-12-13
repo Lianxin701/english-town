@@ -589,7 +589,7 @@ window.ET = window.ET || {};
         <p class="muted">按「▶ 試聽」只會播放聲音，不會改變設定；確定喜歡再按「選用」。</p>
         <div class="vcards">${(ET.voicePacks || []).map(pk => {
           const ready = SP.audioReady(pk);
-          const on = ready && (st.voicePack || ET.voicePacks[0].id) === pk.id && st.voicePack !== 'device';
+          const on = ready && (st.voicePack || ET.defaultVoicePack || ET.voicePacks[0].id) === pk.id && st.voicePack !== 'device';
           return `<div class="vcard pack ${on ? 'on' : ''} ${ready ? '' : 'off'}">
             <b>${esc(pk.name)}</b><small>${esc(pk.desc)}</small>
             ${ready ? `<div class="vbtns"><button class="btn sm" data-act="packplay" data-arg="${pk.id}">▶ 試聽</button>

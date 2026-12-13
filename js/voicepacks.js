@@ -13,6 +13,9 @@ ET.voicePacks = [
   { id: 'ke', name: '阿克老師', desc: '沉穩男聲', zh: { voice: 'zh-TW-YunJheNeural', pitch: '-5%' }, en: { voice: 'en-US-ChristopherNeural' } }
 ];
 
+/* 沒有自己選過聲音時用的預設角色 */
+ET.defaultVoicePack = 'ke';
+
 /* 一個聲音設定對應一個資料夾名稱，例如 zh-TW-HsiaoYuNeural_p+10 */
 ET.voiceKey = v => v.voice + (v.pitch ? '_p' + v.pitch.replace('%', '') : '');
 
