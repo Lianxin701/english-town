@@ -22,7 +22,7 @@ window.ET = window.ET || {};
     const meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.content = { teen: '#16213e', adult: '#f4f1ea' }[age] || '#f6c98a';
   }
-  function render(html) { SP.stop(); applyTheme(); $app.innerHTML = html; window.scrollTo(0, 0); }
+  function render(html) { SP.stop(); ET.town.stop(); applyTheme(); $app.innerHTML = html; window.scrollTo(0, 0); }
   function bind(root, handlers) {
     root.onclick = e => {
       const el = e.target.closest('[data-act]');
@@ -45,7 +45,16 @@ window.ET = window.ET || {};
     setTimeout(() => t.classList.add('out'), 1800);
     setTimeout(() => t.remove(), 2300);
   }
-  const avatarSVG = (p, happy) => A.animal(p.avatar.kind, null, { happy, hat: p.avatar.hat });
+  const avatarSVG = (p, happy) => ET.people.face(p.avatar, { happy });
+  /* 依畫風切換的圖示（線條＋填色，由 CSS 依年齡上色） */
+  const ICONS = {
+    shop: '<path class="f" d="M4 10 L6 4 H26 L28 10Z"/><path d="M4 10 L6 4 H26 L28 10 M6 10 V27 H26 V10 M12 27 V18 H20 V27"/>',
+    book: '<path class="f" d="M5 6 C10 4 14 5 16 8 V27 C14 24 10 23 5 25Z"/><path d="M5 6 C10 4 14 5 16 8 C18 5 22 4 27 6 V25 C22 23 18 24 16 27 C14 24 10 23 5 25Z M16 8 V27"/>',
+    target: '<circle class="f" cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="6"/><circle cx="16" cy="16" r="1.5"/>',
+    paint: '<path class="f" d="M6 18 C6 9 26 9 26 18 C26 22 22 21 20 23 C18 26 12 27 9 24 C7 22 6 20 6 18Z"/><path d="M6 18 C6 9 26 9 26 18 C26 22 22 21 20 23 C18 26 12 27 9 24 C7 22 6 20 6 18Z"/><circle cx="11" cy="15" r="1.6"/><circle cx="16" cy="13" r="1.6"/><circle cx="21" cy="15" r="1.6"/>',
+    people: '<circle class="f" cx="12" cy="11" r="5"/><circle cx="12" cy="11" r="5"/><path d="M3 27 C3 20 21 20 21 27"/><circle cx="22" cy="12" r="4"/><path d="M20 19 C26 19 29 22 29 26"/>'
+  };
+  const icon = n => `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
   /* ================= 選玩家 ================= */
   function screenProfiles() {
@@ -88,33 +97,53 @@ window.ET = window.ET || {};
   /* ================= 新增玩家 ================= */
   function screenNewProfile() {
     const kinds = Object.keys(A.animalKinds);
-    let chosen = { kind: kinds[0], age: null };
+    const presets = ET.people.presets;
+    const chosen = { age: null, avatar: { kind: kinds[0], hat: null }, idx: 0 };
+    const charGrid = () => {
+      if (chosen.age === 'teen' || chosen.age === 'adult') {
+        return presets.map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="人物 ${i + 1}">${ET.people.person(pr, { happy: true })}</button>`).join('');
+      }
+      return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('');
+    };
     render(`
       <header class="bar"><button class="btn ghost sm" data-act="back">← 返回</button><h2>新增玩家 <small>New player</small></h2></header>
       <section class="panel form">
         <label class="lbl">1. 你的名字 <small>Your name</small></label>
         <input id="name" class="input" maxlength="12" placeholder="例如：小明 / Amy" autocomplete="off">
-        <label class="lbl">2. 選一個角色 <small>Pick a character</small></label>
-        <div class="avgrid">${kinds.map(k => `<button class="avpick ${k === chosen.kind ? 'on' : ''}" data-act="kind" data-arg="${k}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('')}</div>
-        <label class="lbl">3. 年齡 <small>Age</small></label>
+        <label class="lbl">2. 年齡 <small>Age</small></label>
         <div class="agegrid">
-          <button class="agepick" data-act="age" data-arg="kid">🧒<b>小孩</b><span>3–10 歲・大圖＋全程語音</span></button>
-          <button class="agepick" data-act="age" data-arg="teen">🧑<b>青少年</b><span>11–18 歲</span></button>
-          <button class="agepick" data-act="age" data-arg="adult">🧑‍💼<b>成人</b><span>19 歲以上</span></button>
+          <button class="agepick" data-act="age" data-arg="kid">🧒<b>小孩</b><span>3–10 歲・繪本小鎮</span></button>
+          <button class="agepick" data-act="age" data-arg="teen">🧑<b>青少年</b><span>11–18 歲・街頭風</span></button>
+          <button class="agepick" data-act="age" data-arg="adult">🧑‍💼<b>成人</b><span>19 歲以上・村莊生活</span></button>
         </div>
+        <label class="lbl">3. 選一個角色 <small>Pick a character</small></label>
+        <div class="avgrid" id="chars">${charGrid()}</div>
         <p class="err" id="err"></p>
         <button class="btn big primary" data-act="create">建立玩家 ✓</button>
       </section>`);
     bind($app, {
       back: screenProfiles,
-      kind: (k, el) => { chosen.kind = k; $app.querySelectorAll('.avpick').forEach(b => b.classList.toggle('on', b === el)); SP.sfx.tap(); },
-      age: (a, el) => { chosen.age = a; $app.querySelectorAll('.agepick').forEach(b => b.classList.toggle('on', b === el)); SP.sfx.tap(); },
+      pick: (i, el) => {
+        chosen.idx = +i;
+        chosen.avatar = (chosen.age === 'teen' || chosen.age === 'adult') ? Object.assign({}, presets[+i]) : { kind: kinds[+i], hat: null };
+        $app.querySelectorAll('.avpick').forEach(b => b.classList.toggle('on', b === el)); SP.sfx.tap();
+      },
+      age: (a, el) => {
+        const wasPerson = chosen.age === 'teen' || chosen.age === 'adult';
+        chosen.age = a;
+        const isPerson = a === 'teen' || a === 'adult';
+        if (wasPerson !== isPerson || !chosen.avatar) { chosen.idx = 0; chosen.avatar = isPerson ? Object.assign({}, presets[0]) : { kind: kinds[0], hat: null }; }
+        document.body.dataset.age = a;
+        $app.querySelectorAll('.agepick').forEach(b => b.classList.toggle('on', b === el));
+        document.getElementById('chars').innerHTML = charGrid();
+        SP.sfx.tap();
+      },
       create: () => {
         const name = document.getElementById('name').value.trim();
         const err = document.getElementById('err');
         if (!name) { err.textContent = '請輸入名字'; return; }
         if (!chosen.age) { err.textContent = '請選擇年齡'; return; }
-        const p = S.createProfile({ name, avatar: { kind: chosen.kind, hat: null }, ageGroup: chosen.age });
+        const p = S.createProfile({ name, avatar: chosen.avatar, ageGroup: chosen.age });
         S.setCurrent(p.id);
         screenPlacementIntro();
       }
@@ -185,16 +214,19 @@ window.ET = window.ET || {};
         <div class="lv"><b>Lv ${p.level}</b><div class="xpbar"><i style="width:${Math.min(100, p.xp / need * 100)}%"></i></div><small>${p.xp}/${need} XP</small></div>
         <div class="coins">🪙 <b>${p.coins}</b></div>
       </header>
-      <section class="scene">${A.town(p, { numbersOpen: G.numbersOpen(p) })}</section>
-      <button class="btn huge primary" data-act="open">${L('🏪 開店做生意', '🏪 Open the shop')}</button>
+      <section class="scene town-host" id="world"></section>
+      <p class="world-tip">👆 ${L('點地面走路、點建築物進去、點居民聽英文招呼', 'Tap to walk, tap buildings to enter, tap neighbors to say hi')}</p>
+      <button class="btn huge primary" data-act="open">${icon('shop')} ${L('開店做生意', 'Open the shop')}</button>
       <div class="menu">
-        <button class="mbtn" data-act="book">📖 ${L('單字圖鑑', 'Word book')}</button>
-        <button class="mbtn" data-act="focus">🎯 ${L('本週主題', 'Weekly theme')}<em>${focusUnit ? focusUnit.zh : '全部'}</em></button>
-        <button class="mbtn" data-act="decor">🎨 ${L('布置攤位', 'Decorate')}</button>
-        <button class="mbtn" data-act="switch">👥 ${L('換玩家', 'Switch player')}</button>
+        <button class="mbtn" data-act="book">${icon('book')} ${L('單字圖鑑', 'Word book')}</button>
+        <button class="mbtn" data-act="focus">${icon('target')} ${L('本週主題', 'Weekly theme')}<em>${focusUnit ? focusUnit.zh : '全部'}</em></button>
+        <button class="mbtn" data-act="decor">${icon('paint')} ${L('布置攤位', 'Decorate')}</button>
+        <button class="mbtn" data-act="switch">${icon('people')} ${L('換玩家', 'Switch player')}</button>
       </div>
       ${nextReward ? `<p class="next-reward">🎁 Lv ${p.level + 1}：${nextReward.zh}</p>` : ''}
       <p class="stats">⭐ 已學會 ${ET.srs.learnedCount(p)} 個單字 · 🔥 連續 ${G.streakDays(p)} 天</p>`);
+    const go = { shop: runShift, book: () => screenBook(G.unlockedUnits(p)[0]), board: screenFocus, garden: screenDecor };
+    ET.town.mount(document.getElementById('world'), p, { onAction: id => go[id] && go[id](), L, speak: SP.speak });
     bind($app, {
       open: runShift,
       book: () => screenBook(G.unlockedUnits(p)[0]),
@@ -216,7 +248,7 @@ window.ET = window.ET || {};
       const p = S.current();
       const test = ctx.mode === 'test';
       const kid = p.ageGroup === 'kid';
-      const customer = A.randomCustomer();
+      const customer = ET.people.randomCustomer(p.ageGroup);
       let attempts = 0, done = false, basket = [], timer = null, result = null;
       const rate = test ? 0.85 : G.speechRate(p);
       const say = (slow) => SP.speak(q.say, { rate: slow ? 0.6 : rate });
@@ -232,7 +264,7 @@ window.ET = window.ET || {};
       render(`
         ${header}
         <section class="counter-stage">
-          <div class="customer" id="cust">${A.animal(customer.kind, null, { hat: customer.hat })}</div>
+          <div class="customer" id="cust">${ET.people.face(customer)}</div>
           <div class="bubble">
             ${q.kind === 'word' ? `<div class="bubble-item">${A.item(q.item)}</div>` : ''}
             <p class="say ${showText ? '' : 'hidden'}" id="say">${esc(q.say)}</p>
@@ -258,7 +290,7 @@ window.ET = window.ET || {};
         done = true;
         reveal();
         SP.sfx.good();
-        document.getElementById('cust').innerHTML = A.animal(customer.kind, null, { happy: true, hat: customer.hat });
+        document.getElementById('cust').innerHTML = ET.people.face(customer, { happy: true });
         const firstTry = attempts === 1;
         const res = { correct: true, firstTry };
         result = res;
@@ -377,7 +409,7 @@ window.ET = window.ET || {};
     if (perfect) { sh.coins += 10; sh.xp += 10; }
     p.coins += sh.coins;
     const ups = G.addXp(p, sh.xp);
-    if (ups.includes(5) && !p.avatar.hat) p.avatar.hat = 'tophat';
+    if (ups.includes(5)) { if (p.avatar.type === 'person') { if (!p.avatar.acc) p.avatar.acc = 'cap'; } else if (!p.avatar.hat) p.avatar.hat = 'tophat'; }
     G.markToday(p);
     p.shifts = (p.shifts || 0) + 1;
     S.save();
@@ -466,7 +498,7 @@ window.ET = window.ET || {};
     const p = S.current();
     render(`
       <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>🎨 ${L('布置攤位', 'Decorate')}</h2><span class="coins">🪙 <b>${p.coins}</b></span></header>
-      <section class="scene">${A.town(p, { numbersOpen: G.numbersOpen(p) })}</section>
+      <section class="scene town-host" id="world"></section>
       <div class="dgrid">${G.decorItems.map(d => {
         const owned = p.decor.includes(d.id);
         return `<button class="dcell ${owned ? 'owned' : ''}" data-act="buy" data-arg="${d.id}" ${owned ? 'disabled' : ''}>
@@ -483,6 +515,7 @@ window.ET = window.ET || {};
         screenDecor();
       }
     });
+    ET.town.mount(document.getElementById('world'), p, { onAction: () => {}, L, speak: SP.speak });
   }
 
   function voiceOptions(kind) {
