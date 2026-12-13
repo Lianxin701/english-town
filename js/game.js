@@ -113,24 +113,41 @@ ET.game = (() => {
     return { kind, item, options, n, say: s.en, zh: s.zh };
   }
 
-  /* ---- 程度測驗題目：每個單元 3 題 ---- */
-  function placementItems() {
-    const pickFrom = (uid, filter) => shuffle(unitById[uid].items.filter(filter || (() => true))).slice(0, 3);
-    return [
-      ...pickFrom('alphabet'),
-      ...pickFrom('fruits'),
-      ...pickFrom('numbers', it => it.value <= 12)
-    ];
+  /* ---- 開幕日（快速程度判斷）：最多 4 題，依年齡從不同難度開始，答對變難、答錯變簡單 ---- */
+  const ladder = [
+    { unit: 'alphabet', kind: 'listen', n: 2, zh: '字母' },
+    { unit: 'fruits', kind: 'listen', n: 3, zh: '水果單字' },
+    { unit: 'numbers', kind: 'listen', n: 4, max: 10, zh: '數字' },
+    { unit: 'fruits', kind: 'word', n: 4, zh: '讀英文單字' },
+    { unit: 'numbers', kind: 'word', n: 4, min: 11, zh: '進階數字' }
+  ];
+  const PLACEMENT_MAX = 4;
+  function placementStart(p) { return p.ageGroup === 'kid' ? 0 : 2; }
+  function placementQuestion(p, step, used) {
+    const L = ladder[step];
+    const pool = unitById[L.unit].items.filter(it => !used.includes(it.id) && (!L.min || it.value >= L.min) && (!L.max || it.value <= L.max));
+    const item = rand(pool);
+    const same = shuffle(unitById[L.unit].items.filter(i => i.id !== item.id && (!L.min || i.value >= L.min) && (!L.max || i.value <= L.max))).slice(0, L.n - 1);
+    const sct = sentence(L.kind, item, 0);
+    return { kind: L.kind, item, options: shuffle([item, ...same]), n: 0, say: sct.en, zh: sct.zh };
   }
-  function applyPlacement(p, results) {
-    const byUnit = { alphabet: 0, fruits: 0, numbers: 0 };
-    let total = 0;
-    results.forEach(r => { if (r.correct) { byUnit[r.item.unit]++; total++; ET.srs.setKnown(p, r.item.id); } });
-    p.skill = total >= 8 ? 4 : total >= 6 ? 3 : total >= 3 ? 2 : 1;
+  /* 回傳下一步；null 代表結束 */
+  function placementNext(state, correct) {
+    state.asked++;
+    if (correct) { state.best = Math.max(state.best, state.step); state.miss = 0; } else state.miss++;
+    if (state.asked >= PLACEMENT_MAX || state.miss >= 2 || (correct && state.step === ladder.length - 1)) return null;
+    state.step = correct ? Math.min(ladder.length - 1, state.step + 1) : Math.max(0, state.step - 1);
+    return state.step;
+  }
+  function applyPlacement(p, state, results) {
+    results.forEach(r => { if (r.correct) ET.srs.setKnown(p, r.item.id); });
+    const best = state.best;
+    p.skill = best >= 4 ? 4 : best === 3 ? 3 : best >= 1 ? 2 : 1;
     if (p.ageGroup === 'kid') p.skill = Math.min(p.skill, 3);
-    if (byUnit.numbers >= 2) p.numbersUnlocked = true;
+    if (best >= 2 || results.some(r => r.correct && r.item.unit === 'numbers')) p.numbersUnlocked = true;
     p.placementDone = true;
-    return { total, byUnit };
+    const levelName = ['入門', '入門', '初級', '初級進階', '中級'][Math.max(0, best)] || '入門';
+    return { best, levelName, right: results.filter(r => r.correct).length, total: results.length };
   }
 
   /* ---- 打卡天數 ---- */
@@ -160,7 +177,7 @@ ET.game = (() => {
   return {
     units, unitById, allItems, itemById, rand, shuffle,
     numbersOpen, unlockedUnits, canCount, xpNeed, uiStage, levelRewards, addXp,
-    adapt, speechRate, nextWord, build, sentence, placementItems, applyPlacement,
+    adapt, speechRate, nextWord, build, sentence, ladder, placementStart, placementQuestion, placementNext, applyPlacement,
     markToday, streakDays, decorItems
   };
 })();

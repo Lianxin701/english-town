@@ -156,15 +156,15 @@ window.ET = window.ET || {};
     render(`
       <section class="panel center">
         <div class="big-av">${avatarSVG(p, true)}</div>
-        <h2>歡迎來到英文小鎮，${esc(p.name)}！</h2>
-        <p class="lead">先玩 9 題小測驗，看看你已經會哪些英文。<br>不會的沒關係，猜猜看就好！</p>
-        <p class="muted">Let's find your English level. Just do your best!</p>
+        <h2>歡迎，${esc(p.name)}！今天是你的開幕日 🎉</h2>
+        <p class="lead">先招待幾位客人（最多 4 位，大約 1 分鐘），<br>我們會依你的表現，把題目調整到剛剛好的難度。</p>
+        <p class="muted">Opening day! Serve a few customers so we can find the right level for you.</p>
         <div class="row">
-          <button class="btn big primary" data-act="start">開始測驗 ▶</button>
-          <button class="btn big ghost" data-act="skip">跳過，從零開始</button>
+          <button class="btn big primary" data-act="start">開門營業 ▶</button>
+          <button class="btn big ghost" data-act="skip">跳過，從最簡單開始</button>
         </div>
       </section>`);
-    if (p.ageGroup === 'kid') SP.speakZh('歡迎來到英文小鎮！我們先玩幾題小測驗。');
+    if (p.ageGroup === 'kid') SP.speakZh('歡迎來到英文小鎮！今天是開幕日，我們來招待幾位客人吧！');
     bind($app, {
       start: runPlacement,
       skip: () => { p.placementDone = true; S.save(); screenTown(); }
@@ -173,28 +173,27 @@ window.ET = window.ET || {};
 
   async function runPlacement() {
     const p = S.current();
-    const items = G.placementItems();
-    const results = [];
-    for (let i = 0; i < items.length; i++) {
-      const q = G.build(p, items[i], { test: true });
-      const r = await ask(q, { mode: 'test', i, total: items.length });
-      if (r.quit) { screenTown(); return; }
-      results.push({ item: items[i], correct: r.correct });
+    const state = { step: G.placementStart(p), best: -1, asked: 0, miss: 0 };
+    const results = [], used = [];
+    let step = state.step;
+    while (step !== null) {
+      const q = G.placementQuestion(p, step, used);
+      used.push(q.item.id);
+      const r = await ask(q, { mode: 'test', i: state.asked, total: 4 });
+      if (r.quit) { p.placementDone = true; S.save(); screenTown(); return; }
+      results.push({ item: q.item, correct: r.correct });
+      step = G.placementNext(state, r.correct);
     }
-    const res = G.applyPlacement(p, results);
+    const res = G.applyPlacement(p, state, results);
     S.save();
-    const startText = p.skill >= 3 ? '你已經有不錯的基礎，題目會難一點！' : p.skill === 2 ? '你會一些英文了，我們從簡單的開始。' : '我們從最基礎開始，慢慢來！';
+    const stars = '⭐'.repeat(Math.max(1, Math.min(4, res.best + 1)));
     render(`
       <section class="panel center">
         <div class="big-av">${avatarSVG(p, true)}</div>
-        <h2>測驗完成！<small>Done!</small></h2>
-        <p class="lead">答對 ${res.total} / ${items.length} 題</p>
-        <ul class="unit-score">
-          <li>${A.letter('A')}<span>字母 ${res.byUnit.alphabet}/3</span></li>
-          <li>${A.fruit('apple')}<span>水果 ${res.byUnit.fruits}/3</span></li>
-          <li>${A.number(3)}<span>數字 ${res.byUnit.numbers}/3</span></li>
-        </ul>
-        <p>${startText}${p.numbersUnlocked ? '<br>你認得數字，數字屋提早開張了！' : ''}</p>
+        <h2>開幕日順利結束！<small>Great opening day!</small></h2>
+        <p class="lead">你的起點：${stars} ${res.levelName}</p>
+        <p>${res.best >= 3 ? '你的英文基礎不錯，客人會點比較難的東西喔！' : res.best >= 1 ? '你已經會一些英文了，我們從剛好的難度開始。' : '我們從最基礎開始，一步一步來！'}${p.numbersUnlocked ? '<br>你認得數字，數字屋提早開張了！' : ''}</p>
+        <p class="muted">之後遊戲會一直依你的表現自動調整難度。</p>
         <button class="btn big primary" data-act="go">走進小鎮 🏡</button>
       </section>`);
     SP.speak('Great job! Welcome to English Town!', { rate: 0.9 });
@@ -214,15 +213,17 @@ window.ET = window.ET || {};
         <div class="lv"><b>Lv ${p.level}</b><div class="xpbar"><i style="width:${Math.min(100, p.xp / need * 100)}%"></i></div><small>${p.xp}/${need} XP</small></div>
         <div class="coins">🪙 <b>${p.coins}</b></div>
       </header>
+      <div class="town-layout"><div class="tl-left">
       <section class="scene town-host" id="world"></section>
       <p class="world-tip">👆 ${L('點地面走路、點建築物進去、點居民聽英文招呼', 'Tap to walk, tap buildings to enter, tap neighbors to say hi')}</p>
+      </div><div class="tl-right">
       <button class="btn huge primary" data-act="open">${icon('shop')} ${L('開店做生意', 'Open the shop')}</button>
       <div class="menu">
         <button class="mbtn" data-act="book">${icon('book')} ${L('單字圖鑑', 'Word book')}</button>
         <button class="mbtn" data-act="focus">${icon('target')} ${L('本週主題', 'Weekly theme')}<em>${focusUnit ? focusUnit.zh : '全部'}</em></button>
         <button class="mbtn" data-act="decor">${icon('paint')} ${L('布置攤位', 'Decorate')}</button>
         <button class="mbtn" data-act="switch">${icon('people')} ${L('換玩家', 'Switch player')}</button>
-      </div>
+      </div></div></div>
       ${nextReward ? `<p class="next-reward">🎁 Lv ${p.level + 1}：${nextReward.zh}</p>` : ''}
       <p class="stats">⭐ 已學會 ${ET.srs.learnedCount(p)} 個單字 · 🔥 連續 ${G.streakDays(p)} 天</p>`);
     const go = { shop: runShift, book: () => screenBook(G.unlockedUnits(p)[0]), board: screenFocus, garden: screenDecor };
@@ -255,7 +256,7 @@ window.ET = window.ET || {};
       const showText = q.kind === 'word';
 
       const header = test
-        ? `<div class="qtop"><span>小測驗 ${ctx.i + 1} / ${ctx.total}</span><button class="btn ghost sm" data-act="quit">✕</button></div>`
+        ? `<div class="qtop"><span>🎉 開幕日 ${'●'.repeat(ctx.i + 1)}${'○'.repeat(Math.max(0, ctx.total - ctx.i - 1))}</span><button class="btn ghost sm" data-act="quit">跳過</button></div>`
         : `<div class="qtop"><span>${L('客人', 'Customer')} ${ctx.i + 1} / ${ctx.total}</span><span class="coins">🪙 <b id="sc">${ctx.sh.coins}</b></span><button class="btn ghost sm" data-act="quit">${L('打烊', 'Close')}</button></div>`;
       const instr = q.kind === 'word' ? (kid ? '選出正確的英文' : '選出正確的英文單字')
         : q.kind === 'count' ? '聽客人要什麼、要幾個，點水果放進籃子，再交給客人'
@@ -294,7 +295,7 @@ window.ET = window.ET || {};
         const firstTry = attempts === 1;
         const res = { correct: true, firstTry };
         result = res;
-        if (test) { fb.innerHTML = `<div class="fb neutral">👍 好，下一題！</div>`; timer = setTimeout(() => finish(res), 700); return; }
+        if (test) { fb.innerHTML = `<div class="fb good">✅ Thank you!</div>`; SP.speak('Thank you!', { rate: 0.95 }); timer = setTimeout(() => finish(res), 1100); return; }
         const coins = firstTry ? 5 : 2;
         ctx.sh.coins += coins;
         document.getElementById('sc').textContent = ctx.sh.coins;
@@ -306,7 +307,12 @@ window.ET = window.ET || {};
       function fail(el) {
         SP.sfx.soft();
         if (el) { el.classList.add('wrong'); el.disabled = true; }
-        if (test) { done = true; fb.innerHTML = `<div class="fb neutral">👍 好，下一題！</div>`; timer = setTimeout(() => finish({ correct: false, firstTry: false }), 700); return; }
+        if (test) {
+          done = true; reveal();
+          $app.querySelectorAll('.opt').forEach((b, i) => { if (q.options[i].id === q.item.id) b.classList.add('right'); b.disabled = true; });
+          fb.innerHTML = `<div class="fb learn">🙂 沒關係！答案是 <b>${esc(q.item.en)}</b></div>`;
+          timer = setTimeout(() => finish({ correct: false, firstTry: false }), 1600); return;
+        }
         if (attempts >= 2) {
           done = true;
           result = { correct: false, firstTry: false };
@@ -580,6 +586,14 @@ window.ET = window.ET || {};
         <label class="lbl">英文語音</label>
         ${voiceCards('en')}
         <div class="vrow"><select id="ven" class="input">${voiceOptions('en')}</select><button class="btn sm" data-act="testen">🔊 試聽</button></div>
+      </section>
+      <section class="panel">
+        <h3>📱 加到手機或平板主畫面</h3>
+        <p class="muted">加到主畫面後，點圖示就會全螢幕開啟，像 App 一樣。</p>
+        <ul class="howto">
+          <li><b>iPhone／iPad（Safari）：</b>點下方或上方的「分享」按鈕 → 「加入主畫面」</li>
+          <li><b>Android（Chrome）：</b>點右上角「⋮」→「安裝應用程式」或「加到主畫面」</li>
+        </ul>
       </section>
       <section class="panel">
         <h3>存檔</h3>

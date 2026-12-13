@@ -361,3 +361,41 @@ body[data-age="teen"] .spot-label { background: #0d1b2a; color: #eef2ff; border:
 body[data-age="adult"] .spot-label { background: #fffdf6; color: #3d4a43; font-family: Georgia, "Noto Serif TC", serif; font-weight: 600; }
 .avgrid .avpick svg { max-width: 84px; }
 @media (prefers-reduced-motion: reduce) { .actor { transition-duration: 0ms !important; } }
+
+/* ================= 手機與平板 ================= */
+button, .opt, .spot, .npc { touch-action: manipulation; }
+html { -webkit-text-size-adjust: 100%; }
+.app { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: max(14px, env(safe-area-inset-top)); }
+/* 小鎮地圖不要超過螢幕高度（手機橫放時） */
+.town-host .world { width: min(100%, calc(60svh * 400 / 260)); margin: 0 auto; }
+.town-host { box-shadow: none; background: none; display: flex; justify-content: center; }
+.town-host .world { border-radius: var(--radius); box-shadow: 0 0 0 3px var(--line); }
+.howto { padding-left: 1.1em; line-height: 1.8; margin: 6px 0 0; }
+/* 平板：選單和選項更寬鬆 */
+@media (min-width: 700px) {
+  .app { max-width: 960px; }
+  .opts.n2 { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; }
+}
+/* 手機或平板橫放、螢幕比較矮時 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-art { height: 56px; } .hero-art svg { width: 56px; } .hero h1 { font-size: 1.6rem; }
+  .counter-stage { grid-template-columns: 90px 1fr; padding: 10px; }
+  .bubble-item { width: 70px; height: 70px; }
+  .opt.pic svg { max-height: 90px; }
+  .opts.n4, .opts.n5 { grid-template-columns: repeat(5, 1fr); }
+  .opts.n3 { grid-template-columns: repeat(3, 1fr); }
+  .instr { margin: 8px 0 6px; }
+  .btn.huge { min-height: 60px; font-size: 1.2rem; margin: 8px 0; }
+  .menu { grid-template-columns: repeat(4, 1fr); }
+  .mbtn { min-height: 64px; padding: 8px 4px; }
+  .intro-art { width: 110px; height: 110px; }
+  .intro-en { font-size: 2rem; }
+}
+/* 手機橫放：地圖在左、按鈕在右 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .town-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .town-layout .town-host .world { width: min(100%, calc(70svh * 400 / 260)); }
+  .town-layout .menu { grid-template-columns: repeat(2, 1fr); }
+  .town-layout .btn.huge { margin-top: 12px; }
+  .world-tip { font-size: .72rem; }
+}
