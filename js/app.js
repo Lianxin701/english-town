@@ -273,7 +273,7 @@ window.ET = window.ET || {};
       const p = S.current();
       const test = ctx.mode === 'test';
       const kid = p.ageGroup === 'kid';
-      const customer = ET.people.randomCustomer(p.ageGroup);
+      const customer = ET.people.randomCustomer(p.ageGroup, p);
       let attempts = 0, done = false, basket = [], timer = null, result = null;
       const rate = test ? 0.85 : G.speechRate(p);
       const say = (slow) => SP.speak(q.say, { rate: slow ? 0.6 : rate });

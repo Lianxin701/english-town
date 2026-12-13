@@ -447,3 +447,7 @@ body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body
   100%  { transform: perspective(260px) scaleX(1) rotateY(0deg) translateY(0); filter: brightness(1); }
 }
 @media (prefers-reduced-motion: reduce) { .world .actor .walker-svg, .world .actor .body-sprite { animation: none !important; } }
+
+/* ================= 不轉身：一律面向前方 ================= */
+.world .actor .walker-svg, .world .actor .body-sprite,
+.world .actor.flip .walker-svg, .world .actor.flip .body-sprite { transform: none !important; animation: none !important; filter: none; }

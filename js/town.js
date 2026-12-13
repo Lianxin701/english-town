@@ -212,16 +212,8 @@ ET.town = (() => {
       raf = movers.size ? requestAnimationFrame(tick) : 0;
       if (!raf) last = 0;
     }
-    /* 3D 轉身：繞身體中線旋轉，轉到一半換成另一面，不會變成一條線 */
-    function face(m, left) {
-      const isLeft = m.el.classList.contains('flip');
-      if (isLeft === left || m.turning) return;
-      m.turning = true;
-      const cls = left ? 'turn-l' : 'turn-r';
-      m.el.classList.add(cls);
-      m.el.classList.toggle('flip', left);
-      later(() => { m.el.classList.remove(cls); m.turning = false; }, reduce ? 0 : 420);
-    }
+    /* 不轉身：角色一律面向前方，只做左右移動 */
+    function face() {}
     function mover(el, x, y, speed) {
       const body = el.querySelector('.bodywrap');
       const m = { el, body, x, y, tx: x, ty: y, v: 0, speed, phase: 0, done: null };
@@ -266,14 +258,14 @@ ET.town = (() => {
 
     /* 居民：在路上散步，點一下會打招呼 */
     const npcLayer = world.querySelector('.npcs');
-    const npcs = [0, 1, 2].map(i => {
-      const av = theme === 'kid' ? { kind: Object.keys(A.animalKinds)[(i * 2 + 1) % 6], hat: [null, 'bow', 'cap'][i] } : theme === 'adult' ? P.randomAdult() : P.randomPerson();
+    const others = P.othersFor(p, 4);
+    const npcs = others.map((av, i) => {
       const el = document.createElement('button');
       el.className = 'actor npc';
       el.setAttribute('aria-label', '居民 Neighbor');
       el.innerHTML = '<div class="bodywrap">' + P.walker(av) + '</div><span class="say-bubble"></span>';
       npcLayer.appendChild(el);
-      const m = mover(el, wx0 + 40 + i * 110, wy0 + 10 + (i % 2) * 22, 30 + Math.random() * 10);
+      const m = mover(el, wx0 + 30 + i * ((wx1 - wx0 - 60) / Math.max(1, others.length - 1)), wy0 + 8 + (i % 2) * 24, 30 + Math.random() * 10);
       el._m = m;
       el.style.animationDelay = (-i * 0.9) + 's';
       const wander = () => {

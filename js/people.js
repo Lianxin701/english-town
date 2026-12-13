@@ -138,8 +138,24 @@ ET.people = (() => {
     return av;
   }
 
-  /* 依年齡產生客人：小孩看動物，青少年和成人看人物 */
-  function randomCustomer(ageGroup) {
+  const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  /* 玩家以外的角色（不重複）：街上的居民、店裡的客人都用這些 */
+  function othersFor(p, n) {
+    const age = p ? p.ageGroup : 'teen';
+    const av = p ? p.avatar : null;
+    if (age === 'kid') {
+      const kinds = Object.keys(A.animalKinds).filter(k => !av || k !== av.kind);
+      const hats = [null, 'bow', 'cap', 'flower', null];
+      return shuffle(kinds).slice(0, n).map((k, i) => ({ kind: k, hat: hats[i % hats.length] }));
+    }
+    const set = age === 'adult' ? 'adult' : 'teen';
+    const mine = av && av.type === 'pic' && av.set === set ? av.i : (av && av.type === 'person' ? legacyToPic(av).i : -1);
+    const idx = PICS[set].map((_, i) => i).filter(i => i !== mine);
+    return shuffle(idx).slice(0, n).map(i => ({ type: 'pic', set, i }));
+  }
+  /* 依年齡產生客人：小孩看動物，青少年和成人看人物；不會出現玩家自己 */
+  function randomCustomer(ageGroup, p) {
+    if (p) return othersFor(p, 1)[0];
     if (ageGroup === 'kid') { const c = A.randomCustomer(); return { kind: c.kind, hat: c.hat }; }
     return ageGroup === 'adult' ? randomAdult() : randomPerson();
   }
@@ -180,5 +196,5 @@ ET.people = (() => {
       ${head}`, '0 0 100 140', 'walker-svg');
   }
 
-  return { picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
+  return { othersFor, picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
 })();
