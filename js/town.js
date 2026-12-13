@@ -206,11 +206,21 @@ ET.town = (() => {
         m.body.style.translate = `0 ${(-Math.abs(Math.sin(m.phase)) * 2.6 * amp).toFixed(2)}px`;
         m.body.style.rotate = `${(Math.sin(m.phase) * 1.6 * amp).toFixed(2)}deg`;
         m.el.style.setProperty('--leg', `${(Math.sin(m.phase) * 20 * amp).toFixed(1)}deg`);
-        if (Math.abs(dx) > 1.5) m.el.classList.toggle('flip', dx < 0);
+        if (Math.abs(dx) > 1.5) face(m, dx < 0);
         place(m);
       });
       raf = movers.size ? requestAnimationFrame(tick) : 0;
       if (!raf) last = 0;
+    }
+    /* 3D 轉身：繞身體中線旋轉，轉到一半換成另一面，不會變成一條線 */
+    function face(m, left) {
+      const isLeft = m.el.classList.contains('flip');
+      if (isLeft === left || m.turning) return;
+      m.turning = true;
+      const cls = left ? 'turn-l' : 'turn-r';
+      m.el.classList.add(cls);
+      m.el.classList.toggle('flip', left);
+      later(() => { m.el.classList.remove(cls); m.turning = false; }, reduce ? 0 : 420);
     }
     function mover(el, x, y, speed) {
       const body = el.querySelector('.bodywrap');
@@ -281,7 +291,7 @@ ET.town = (() => {
     function greet(el) {
       const g = Math.random() < 0.35 ? timeGreeting() : greetings[Math.floor(Math.random() * greetings.length)];
       const m = el._m;
-      if (m) { m.tx = m.x; m.ty = m.y; el.classList.toggle('flip', me.x < m.x); }
+      if (m) { m.tx = m.x; m.ty = m.y; face(m, me.x < m.x); }
       const b = el.querySelector('.say-bubble');
       b.innerHTML = `${g[0]}<small>${g[1]}</small>`;
       el.classList.add('talking');

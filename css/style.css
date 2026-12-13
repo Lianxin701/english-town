@@ -428,3 +428,22 @@ body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body
 .world .actor.npc.talking .bodywrap { animation: nod .5s ease-in-out 2; }
 @keyframes nod { 50% { translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) { .world .actor .bodywrap { animation: none !important; } }
+
+/* ================= 3D 轉身 ================= */
+.world .actor .walker-svg, .world .actor .body-sprite { transition: none; transform: perspective(260px) scaleX(1); }
+.world .actor.flip .walker-svg, .world .actor.flip .body-sprite { transform: perspective(260px) scaleX(-1); }
+.world .actor.turn-l .walker-svg, .world .actor.turn-l .body-sprite { animation: turnL .42s cubic-bezier(.45, .05, .35, 1) both !important; }
+.world .actor.turn-r .walker-svg, .world .actor.turn-r .body-sprite { animation: turnR .42s cubic-bezier(.45, .05, .35, 1) both !important; }
+@keyframes turnL {
+  0%    { transform: perspective(260px) scaleX(1) rotateY(0deg) translateY(0); filter: brightness(1); }
+  49.9% { transform: perspective(260px) scaleX(1) rotateY(68deg) translateY(-3px); filter: brightness(.84); }
+  50%   { transform: perspective(260px) scaleX(-1) rotateY(68deg) translateY(-3px); filter: brightness(.84); }
+  100%  { transform: perspective(260px) scaleX(-1) rotateY(0deg) translateY(0); filter: brightness(1); }
+}
+@keyframes turnR {
+  0%    { transform: perspective(260px) scaleX(-1) rotateY(0deg) translateY(0); filter: brightness(1); }
+  49.9% { transform: perspective(260px) scaleX(-1) rotateY(68deg) translateY(-3px); filter: brightness(.84); }
+  50%   { transform: perspective(260px) scaleX(1) rotateY(68deg) translateY(-3px); filter: brightness(.84); }
+  100%  { transform: perspective(260px) scaleX(1) rotateY(0deg) translateY(0); filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) { .world .actor .walker-svg, .world .actor .body-sprite { animation: none !important; } }
