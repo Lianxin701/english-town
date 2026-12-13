@@ -106,6 +106,8 @@ ET.game = (() => {
       const kinds = ['listen', 'listen'];
       const kidReader = p.ageGroup !== 'kid' || p.skill >= 4;
       if (item.type !== 'letter' && p.skill >= 3 && kidReader) kinds.push('word');
+      // 口說練習：裝置支援、設定開啟時才出現；字母發音難判斷，所以不考
+      if (ET.listen && ET.listen.supported && ET.store.settings().speaking !== false && item.type !== 'letter' && p.skill >= 2) kinds.push('speak');
       if (item.type === 'fruit' && canCount(p) && p.skill >= 2) kinds.push('count', 'count');
       kind = rand(kinds);
     }
@@ -113,6 +115,10 @@ ET.game = (() => {
     if (isNew) nOpt = Math.min(nOpt, 3);
 
     let options, n = 0;
+    if (kind === 'speak') {
+      const sc = sentence('word', item, 0);
+      return { kind, item, options: [item], n: 0, say: sc.en, zh: sc.zh };
+    }
     if (kind === 'count') {
       options = shuffle([item, ...distractors(item, p.skill >= 4 ? 2 : 1)]);
       const maxN = p.ageGroup === 'kid' ? Math.min(5, 2 + p.skill) : Math.min(9, 3 + p.skill);
@@ -122,6 +128,30 @@ ET.game = (() => {
     }
     const s = sentence(kind, item, n);
     return { kind, item, options, n, say: s.en, zh: s.zh };
+  }
+
+  /* ---- 口說比對：容許大小寫、標點、數字寫法、些微辨識誤差 ---- */
+  const normSpeech = t => String(t).toLowerCase().replace(/[-_]/g, ' ').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  function editDist(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function matchSpeech(item, alts) {
+    const target = normSpeech(item.en);
+    const forms = [target, target.replace(/ /g, '')];
+    if (item.plural) forms.push(normSpeech(item.plural));
+    if (item.type === 'number') forms.push(String(item.value));
+    return alts.some(raw => {
+      const t = normSpeech(raw);
+      if (!t) return false;
+      const words = t.split(' ');
+      if (forms.some(f => t === f || (' ' + t + ' ').includes(' ' + f + ' ') || t.replace(/ /g, '') === f.replace(/ /g, ''))) return true;
+      // 長一點的單字允許一個字母的辨識誤差
+      return forms.some(f => f.length >= 5 && words.some(w => Math.abs(w.length - f.length) <= 1 && editDist(w, f) <= 1));
+    });
   }
 
   /* ---- 開幕日（快速程度判斷）：最多 4 題，依年齡從不同難度開始，答對變難、答錯變簡單 ---- */
@@ -188,7 +218,7 @@ ET.game = (() => {
   return {
     units, unitById, allItems, itemById, rand, shuffle,
     numbersOpen, unitLevels, unlockedUnits, canCount, xpNeed, uiStage, levelRewards, addXp,
-    adapt, speechRate, nextWord, build, sentence, ladder, placementStart, placementQuestion, placementNext, applyPlacement,
+    adapt, speechRate, nextWord, build, sentence, matchSpeech, ladder, placementStart, placementQuestion, placementNext, applyPlacement,
     markToday, streakDays, decorItems
   };
 })();

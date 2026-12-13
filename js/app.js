@@ -22,7 +22,7 @@ window.ET = window.ET || {};
     const meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.content = { teen: '#16213e', adult: '#f4f1ea' }[age] || '#f6c98a';
   }
-  function render(html) { SP.stop(); ET.town.stop(); applyTheme(); $app.innerHTML = html; window.scrollTo(0, 0); }
+  function render(html) { SP.stop(); ET.listen && ET.listen.stop(); ET.town.stop(); applyTheme(); $app.innerHTML = html; window.scrollTo(0, 0); }
   function bind(root, handlers) {
     root.onclick = e => {
       const el = e.target.closest('[data-act]');
@@ -275,15 +275,16 @@ window.ET = window.ET || {};
       const test = ctx.mode === 'test';
       const kid = p.ageGroup === 'kid';
       const customer = ET.people.randomCustomer(p.ageGroup, p);
+      ET.current = q;
       let attempts = 0, done = false, basket = [], timer = null, result = null;
       const rate = test ? 0.85 : G.speechRate(p);
       const say = (slow) => SP.speak(q.say, { rate: slow ? 0.6 : rate });
-      const showText = q.kind === 'word';
+      const showText = q.kind === 'word' || q.kind === 'speak';
 
       const header = test
         ? `<div class="qtop"><span>🎉 開幕日 ${'●'.repeat(ctx.i + 1)}${'○'.repeat(Math.max(0, ctx.total - ctx.i - 1))}</span><button class="btn ghost sm" data-act="quit">跳過</button></div>`
         : `<div class="qtop"><span>${L('客人', 'Customer')} ${ctx.i + 1} / ${ctx.total}</span><span class="coins">🪙 <b id="sc">${ctx.sh.coins}</b></span><button class="btn ghost sm" data-act="quit">${L('打烊', 'Close')}</button></div>`;
-      const instr = q.kind === 'word' ? (kid ? '選出正確的英文' : '選出正確的英文單字')
+      const instr = q.kind === 'speak' ? '用英文說出這是什麼！按下麥克風再開口' : q.kind === 'word' ? (kid ? '選出正確的英文' : '選出正確的英文單字')
         : q.kind === 'count' ? '聽客人要什麼、要幾個，點水果放進籃子，再交給客人'
           : '仔細聽，客人想要什麼？';
 
@@ -292,7 +293,7 @@ window.ET = window.ET || {};
         <section class="counter-stage">
           <div class="customer" id="cust">${ET.people.face(customer)}</div>
           <div class="bubble">
-            ${q.kind === 'word' ? `<div class="bubble-item">${A.item(q.item)}</div>` : ''}
+            ${q.kind === 'word' || q.kind === 'speak' ? `<div class="bubble-item">${A.item(q.item)}</div>` : ''}
             <p class="say ${showText ? '' : 'hidden'}" id="say">${esc(q.say)}</p>
             <p class="say-zh hidden" id="sayzh">${esc(q.zh)}</p>
             <div class="bubble-btns">
@@ -305,7 +306,11 @@ window.ET = window.ET || {};
         </section>
         <p class="instr">${instr}</p>
         ${q.kind === 'count' ? `<div class="basket"><div class="basket-items" id="bk"><span class="muted">🧺 籃子是空的</span></div><div class="row"><button class="btn sm ghost" data-act="clear">清空</button><button class="btn primary" data-act="give">交給客人 ✓</button></div></div>` : ''}
-        <div class="opts n${q.options.length} ${q.kind}" id="opts">${q.options.map((it, i) => optionHTML(q, it, i)).join('')}</div>
+        ${q.kind === 'speak' ? `<div class="speakbox">
+          <button class="btn huge primary mic" data-act="mic" id="micbtn">🎤 ${L('按我說英文', 'Tap and speak')}</button>
+          <p class="heard" id="heard"></p>
+          <div class="row"><button class="btn sm ghost" data-act="demo">🔊 ${L('聽示範', 'Hear it')}</button><button class="btn sm ghost" data-act="skipspeak">${L('現在不方便說話', 'Skip')}</button></div>
+        </div>` : `<div class="opts n${q.options.length} ${q.kind}" id="opts">${q.options.map((it, i) => optionHTML(q, it, i)).join('')}</div>`}
         <div class="feedback" id="fb"></div>`);
 
       const fb = document.getElementById('fb');
@@ -377,6 +382,28 @@ window.ET = window.ET || {};
           renderBasket();
         },
         clear: () => { basket = []; renderBasket(); },
+        demo: () => SP.speak(q.item.en, { rate: 0.8 }),
+        skipspeak: () => { if (done) return; done = true; finish({ correct: false, firstTry: false, skipped: true }); },
+        mic: async (a, el) => {
+          if (done || el.disabled) return;
+          const heard = document.getElementById('heard');
+          el.disabled = true; el.classList.add('listening'); el.innerHTML = '🎙️ ' + L('請說…', 'Listening…');
+          heard.textContent = '';
+          let alts = [];
+          try { alts = await ET.listen.recognize({ lang: 'en-US' }); }
+          catch (err) {
+            el.disabled = false; el.classList.remove('listening'); el.innerHTML = '🎤 ' + L('按我說英文', 'Tap and speak');
+            heard.innerHTML = /not-allowed|service-not-allowed/.test(err.message) ? '🔒 需要允許使用麥克風。可以按「現在不方便說話」略過，或到設定關閉口說練習。' : '😅 這台裝置現在沒辦法聽，先按「現在不方便說話」略過吧。';
+            return;
+          }
+          el.classList.remove('listening'); el.innerHTML = '🎤 ' + L('再說一次', 'Try again');
+          heard.innerHTML = alts.length ? `👂 ${L('我聽到', 'I heard')}：<b>${esc(alts[0])}</b>` : '👂 沒聽到聲音，靠近一點再說一次';
+          attempts++;
+          if (G.matchSpeech(q.item, alts)) { el.classList.add('right'); success(); return; }
+          el.disabled = false;
+          if (alts.length || attempts >= 2) fail(null);
+          else attempts--;
+        },
         give: () => {
           if (done || !basket.length) return;
           attempts++;
@@ -428,8 +455,7 @@ window.ET = window.ET || {};
       const r = await ask(q, { mode: 'shift', i, total, sh });
       if (r.quit) break;
       sh.served++;
-      ET.srs.mark(p, item.id, r.firstTry);
-      G.adapt(p, r.firstTry);
+      if (!r.skipped) { ET.srs.mark(p, item.id, r.firstTry); G.adapt(p, r.firstTry); }
       if (r.correct) sh.xp += r.firstTry ? 10 : 4;
       if (r.firstTry) sh.right++;
       sh.recent.push(item.id); if (sh.recent.length > 2) sh.recent.shift();
@@ -580,6 +606,13 @@ window.ET = window.ET || {};
         <button class="btn" data-act="mute">${st.muted ? '🔇 目前：靜音（按一下開啟）' : '🔊 目前：有聲音（按一下靜音）'}</button>
       </section>
       <section class="panel">
+        <h3>🎤 口說練習</h3>
+        ${ET.listen.supported
+          ? `<p class="muted">開店時偶爾會請你用英文說出東西的名稱。第一次使用時瀏覽器會詢問是否允許麥克風。語音辨識由瀏覽器提供（例如 Chrome 會送到 Google、Safari 會送到 Apple 處理），遊戲本身不會錄音或儲存聲音。</p>
+             <button class="btn" data-act="speaking">${st.speaking === false ? '⭕ 目前：關閉（按一下開啟）' : '✅ 目前：開啟（按一下關閉）'}</button>`
+          : '<p class="muted">這個瀏覽器不支援語音辨識，所以不會出現口說題目。建議用 Chrome、Edge 或 Safari。</p>'}
+      </section>
+      <section class="panel">
         <h3>語速</h3>
         <div class="row" style="justify-content:flex-start;margin-top:4px">
           ${[[0.65, '🐢 很慢'], [0.8, '🐌 慢'], [0.9, '🙂 適中（預設）'], [1, '🐇 正常']].map(([v, t]) => `<button class="btn sm ${(st.speed || 0.9) === v ? 'primary' : 'ghost'}" data-act="speed" data-arg="${v}">${t}</button>`).join('')}
@@ -673,6 +706,7 @@ window.ET = window.ET || {};
         S.save(); screenSettings();
         if (kind === 'zh') SP.speakZh('你好，歡迎來到英文小鎮！'); else SP.speak('Hello! I want an apple, please.', { rate: 0.9 });
       },
+      speaking: () => { st.speaking = st.speaking === false; S.save(); screenSettings(); },
       speed: v => { st.speed = +v; S.save(); screenSettings(); SP.speak('Hello! I want an apple, please.', { rate: 0.9 }); },
       testzh: () => SP.speakZh('歡迎來到英文小鎮！我們一起來學英文吧。'),
       testen: () => SP.speak('Hello! I want an apple, please.', { rate: 0.9 }),

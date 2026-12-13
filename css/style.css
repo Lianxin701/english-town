@@ -458,3 +458,9 @@ body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body
 .inuse { font-weight: 800; color: var(--green-d); font-size: .85rem; }
 .btn.playing { box-shadow: inset 0 0 0 2px var(--blue); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
+/* 口說練習 */
+.speakbox { text-align: center; }
+.speakbox .mic { max-width: 420px; margin: 10px auto; }
+.speakbox .mic.listening { animation: pulse 1s ease-in-out infinite; background: var(--blue); }
+.speakbox .mic.right { background: var(--green); }
+.heard { min-height: 1.6em; font-size: 1.1rem; }

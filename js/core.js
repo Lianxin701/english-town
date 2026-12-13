@@ -281,3 +281,32 @@ ET.srs = (() => {
 
   return { mark, setKnown, isLearned, learnedCount, learnedThisWeek, pick, rec, LEARNED_BOX };
 })();
+
+/* ---------- 語音辨識（口說練習）：使用瀏覽器內建功能，免費 ---------- */
+ET.listen = (() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const supported = !!SR;
+  let current = null;
+  function recognize({ lang = 'en-US', timeout = 7000 } = {}) {
+    return new Promise((resolve, reject) => {
+      if (!SR) { reject(new Error('unsupported')); return; }
+      try { ET.speech.stop(); } catch (e) { /* ignore */ }
+      const r = new SR();
+      current = r;
+      r.lang = lang; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+      let done = false;
+      const finish = (fn, v) => { if (!done) { done = true; clearTimeout(t); try { r.stop(); } catch (e) { /* ignore */ } fn(v); } };
+      const t = setTimeout(() => finish(resolve, []), timeout);
+      r.onresult = e => {
+        const alts = [];
+        for (const res of e.results) for (const a of res) alts.push(a.transcript);
+        finish(resolve, alts);
+      };
+      r.onerror = e => finish(e.error === 'no-speech' ? resolve : reject, e.error === 'no-speech' ? [] : new Error(e.error));
+      r.onend = () => finish(resolve, []);
+      try { r.start(); } catch (e) { finish(reject, e); }
+    });
+  }
+  function stop() { try { current && current.abort(); } catch (e) { /* ignore */ } }
+  return { supported, recognize, stop };
+})();
