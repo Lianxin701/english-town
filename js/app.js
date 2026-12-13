@@ -54,7 +54,25 @@ window.ET = window.ET || {};
     paint: '<path class="f" d="M6 18 C6 9 26 9 26 18 C26 22 22 21 20 23 C18 26 12 27 9 24 C7 22 6 20 6 18Z"/><path d="M6 18 C6 9 26 9 26 18 C26 22 22 21 20 23 C18 26 12 27 9 24 C7 22 6 20 6 18Z"/><circle cx="11" cy="15" r="1.6"/><circle cx="16" cy="13" r="1.6"/><circle cx="21" cy="15" r="1.6"/>',
     people: '<circle class="f" cx="12" cy="11" r="5"/><circle cx="12" cy="11" r="5"/><path d="M3 27 C3 20 21 20 21 27"/><circle cx="22" cy="12" r="4"/><path d="M20 19 C26 19 29 22 29 26"/>'
   };
-  const icon = n => `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+  /* 成人版專屬圖示：細線條、生產力 App 風格 */
+  const ICONS_ADULT = {
+    shop: '<path d="M5 13 V27 H27 V13"/><path d="M3 8 L6 4 H26 L29 8 V10 C29 12 26.5 13 25 13 C23.5 13 22 12 21.5 10.5 C21 12 19 13 17.5 13 C16 13 14.5 12 14 10.5 C13.5 12 12 13 10.5 13 C9 13 7.5 12 7 10.5 C6.5 12 5 13 4 13 C3.5 13 3 12 3 10Z"/><path d="M13 27 V20 H19 V27"/>',
+    book: '<rect x="7" y="4" width="18" height="24" rx="2"/><path d="M11 4 V28"/><path d="M19 4 V12 L21 10.5 L23 12 V4"/><path d="M14 17 H21 M14 21 H19"/>',
+    target: '<rect x="4" y="6" width="24" height="22" rx="3"/><path d="M4 12 H28 M10 3 V8 M22 3 V8"/><rect x="9" y="16" width="5" height="4" rx="1"/>',
+    paint: '<path d="M9 19 H23 L21 28 H11Z"/><path d="M16 19 C16 13 16 11 16 9"/><path d="M16 13 C12 13 9 10 9 6 C13 6 16 9 16 13Z"/><path d="M16 11 C19.5 11 22.5 8.5 23 5 C19.5 5 16.5 7.5 16 11Z"/>',
+    people: '<circle cx="13" cy="11" r="5"/><path d="M4 27 C4 20.5 22 20.5 22 27"/><path d="M24 7 A6 6 0 0 1 28 12 L26 10.5 M28 12 L29.5 9.8"/><path d="M27 18 A6 6 0 0 1 23 22 L24.5 23.5 M23 22 L25.2 20.7"/>',
+    speaker: '<path d="M5 12 H10 L16 7 V25 L10 20 H5Z"/><path d="M20 12 C22 14 22 18 20 20 M23.5 9 C27.5 13 27.5 19 23.5 23"/>',
+    slow: '<path d="M5 22 A11 11 0 0 1 27 22"/><path d="M16 22 L11 15"/><circle cx="16" cy="22" r="1.6"/>',
+    eye: '<path d="M3 16 C7 9 25 9 29 16 C25 23 7 23 3 16Z"/><circle cx="16" cy="16" r="4"/>',
+    gift: '<rect x="5" y="12" width="22" height="16" rx="2"/><path d="M3 8 H29 V12 H3Z M16 8 V28"/><path d="M16 8 C13 3 8 4 10 8 M16 8 C19 3 24 4 22 8"/>',
+    star: '<path d="M16 4 L19.5 11.5 L27.5 12.5 L21.5 18 L23 26 L16 22 L9 26 L10.5 18 L4.5 12.5 L12.5 11.5Z"/>',
+    flame: '<path d="M16 28 C10 28 7 24 7 19.5 C7 14 12 12 12 6 C16 8 18 11 17.5 14.5 C19 13 20 11.5 20 10 C23.5 13 25 16 25 19.5 C25 24 22 28 16 28Z"/>',
+    tap: '<path d="M13 17 V7 A2 2 0 0 1 17 7 V15 L22 16 A3 3 0 0 1 24.5 19.5 L23 27 H13.5 L9 21 A2 2 0 0 1 12 18.5Z"/>'
+  };
+  const isAdult = () => { const p = S.current(); return !!(p && p.ageGroup === 'adult'); };
+  const icon = n => `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true">${(isAdult() && ICONS_ADULT[n]) || ICONS[n] || ''}</svg>`;
+  /* 成人版把表情符號換成線條圖示；其他年齡保留表情符號 */
+  const em = (n, emoji) => isAdult() ? icon(n) : emoji;
 
   /* ================= 選玩家 ================= */
   function screenProfiles() {
@@ -215,7 +233,7 @@ window.ET = window.ET || {};
       </header>
       <div class="town-layout"><div class="tl-left">
       <section class="scene town-host" id="world"></section>
-      <p class="world-tip">👆 ${L('點地面走路、點建築物進去、點居民聽英文招呼', 'Tap to walk, tap buildings to enter, tap neighbors to say hi')}</p>
+      <p class="world-tip">${em('tap', '👆')} ${L('點地面走路、點建築物進去、點居民聽英文招呼', 'Tap to walk, tap buildings to enter, tap neighbors to say hi')}</p>
       </div><div class="tl-right">
       <button class="btn huge primary" data-act="open">${icon('shop')} ${L('開店做生意', 'Open the shop')}</button>
       <div class="menu">
@@ -224,8 +242,8 @@ window.ET = window.ET || {};
         <button class="mbtn" data-act="decor">${icon('paint')} ${L('布置攤位', 'Decorate')}</button>
         <button class="mbtn" data-act="switch">${icon('people')} ${L('換玩家', 'Switch player')}</button>
       </div></div></div>
-      ${nextReward ? `<p class="next-reward">🎁 Lv ${p.level + 1}：${nextReward.zh}</p>` : ''}
-      <p class="stats">⭐ 已學會 ${ET.srs.learnedCount(p)} 個單字 · 🔥 連續 ${G.streakDays(p)} 天</p>`);
+      ${nextReward ? `<p class="next-reward">${em('gift', '🎁')} Lv ${p.level + 1}：${nextReward.zh}</p>` : ''}
+      <p class="stats">${em('star', '⭐')} 已學會 ${ET.srs.learnedCount(p)} 個單字 · ${em('flame', '🔥')} 連續 ${G.streakDays(p)} 天</p>`);
     const go = { shop: runShift, book: () => screenBook(G.unlockedUnits(p)[0]), board: screenFocus, garden: screenDecor };
     ET.town.mount(document.getElementById('world'), p, { onAction: id => go[id] && go[id](), L, speak: SP.speak });
     bind($app, {
@@ -271,9 +289,9 @@ window.ET = window.ET || {};
             <p class="say ${showText ? '' : 'hidden'}" id="say">${esc(q.say)}</p>
             <p class="say-zh hidden" id="sayzh">${esc(q.zh)}</p>
             <div class="bubble-btns">
-              <button class="btn sm" data-act="replay">🔊 ${L('再聽一次', 'Again')}</button>
-              ${!test ? `<button class="btn sm ghost" data-act="slow">🐢 ${L('慢速', 'Slow')}</button>` : ''}
-              ${!showText && !test ? `<button class="btn sm ghost" data-act="reveal">👀 ${L('看英文', 'Show text')}</button>` : ''}
+              <button class="btn sm" data-act="replay">${em('speaker', '🔊')} ${L('再聽一次', 'Again')}</button>
+              ${!test ? `<button class="btn sm ghost" data-act="slow">${em('slow', '🐢')} ${L('慢速', 'Slow')}</button>` : ''}
+              ${!showText && !test ? `<button class="btn sm ghost" data-act="reveal">${em('eye', '👀')} ${L('看英文', 'Show text')}</button>` : ''}
               ${!test ? `<button class="btn sm ghost" data-act="zh">中</button>` : ''}
             </div>
           </div>
@@ -376,7 +394,7 @@ window.ET = window.ET || {};
           <div class="intro-zh">${esc(item.zh)}</div>
           <p class="intro-ex">${esc(item.ex)}<br><small>${esc(item.exZh)}</small></p>
           <div class="row">
-            <button class="btn" data-act="hear">🔊 ${L('聽發音', 'Listen')}</button>
+            <button class="btn" data-act="hear">${em('speaker', '🔊')} ${L('聽發音', 'Listen')}</button>
             <button class="btn primary big" data-act="ok">${L('我記住了！', 'Got it!')}</button>
           </div>
         </section>`);
@@ -469,7 +487,7 @@ window.ET = window.ET || {};
     }).join('');
     const learned = u.items.filter(it => ET.srs.isLearned(p, it.id)).length;
     render(`
-      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>📖 ${L('單字圖鑑', 'Word book')}</h2></header>
+      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>${em('book', '📖')} ${L('單字圖鑑', 'Word book')}</h2></header>
       <div class="tabs">${tabs}</div>
       <p class="muted center">${open ? `${u.zh} ${u.en}：學會 ${learned} / ${u.items.length}（點單字聽發音，★ 越多越熟）` : `🔒 升到 Lv 2 就會開放`}</p>
       <div class="wgrid">${cells}</div>`);
@@ -486,7 +504,7 @@ window.ET = window.ET || {};
     const unl = G.unlockedUnits(p);
     const opt = (id, icon, zh, en, locked) => `<button class="fpick ${p.focus === id ? 'on' : ''}" data-act="set" data-arg="${id}" ${locked ? 'disabled' : ''}><span class="ficon">${icon}</span><b>${zh}</b><small>${en}${locked ? ' · 🔒' : ''}</small></button>`;
     render(`
-      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>🎯 ${L('本週主題', 'Weekly theme')}</h2></header>
+      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>${em('target', '🎯')} ${L('本週主題', 'Weekly theme')}</h2></header>
       <p class="muted center">選一個主題，客人會比較常點這類東西。</p>
       <div class="fgrid">
         ${opt('all', '🌈', '全部混合', 'Everything', false)}
@@ -503,7 +521,7 @@ window.ET = window.ET || {};
   function screenDecor() {
     const p = S.current();
     render(`
-      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>🎨 ${L('布置攤位', 'Decorate')}</h2><span class="coins">🪙 <b>${p.coins}</b></span></header>
+      <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>${em('paint', '🎨')} ${L('布置攤位', 'Decorate')}</h2><span class="coins">🪙 <b>${p.coins}</b></span></header>
       <section class="scene town-host" id="world"></section>
       <div class="dgrid">${G.decorItems.map(d => {
         const owned = p.decor.includes(d.id);

@@ -399,3 +399,9 @@ html { -webkit-text-size-adjust: 100%; }
   .town-layout .btn.huge { margin-top: 12px; }
   .world-tip { font-size: .72rem; }
 }
+/* 成人版：行內小圖示 */
+body[data-age="adult"] .ico { width: 1.25em; height: 1.25em; vertical-align: -0.22em; }
+body[data-age="adult"] .mbtn .ico { width: 1.9em; height: 1.9em; }
+body[data-age="adult"] .btn.huge .ico { width: 1.5em; height: 1.5em; stroke: #fff; }
+body[data-age="adult"] h2 .ico { stroke: var(--red); }
+body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body[data-age="adult"] .next-reward .ico { stroke: var(--red); }
