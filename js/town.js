@@ -49,7 +49,7 @@ ET.town = (() => {
         <rect x="6" y="40" width="108" height="64" rx="4" fill="#f3e2c4"/>
         <rect x="0" y="18" width="120" height="24" fill="url(#awnK)"/>
         <rect x="6" y="2" width="4" height="40" fill="#b5834f"/><rect x="110" y="2" width="4" height="40" fill="#b5834f"/>
-        <g transform="translate(42 22) scale(.36)">${inner(P.face(p.avatar, { happy: true }))}</g>
+        ${P.faceAt(p.avatar, 42, 20, 36)}
         <rect x="0" y="66" width="120" height="14" rx="3" fill="#c98f58"/>
         ${['apple', 'banana', 'orange', 'grape', 'watermelon'].map((f, i) => fruitG(f, 14 + i * 19, 52, .17)).join('')}
       </g>
@@ -87,7 +87,7 @@ ET.town = (() => {
       <g transform="translate(130 112)">
         <rect x="0" y="16" width="140" height="66" rx="12" fill="#ffd166"/><rect x="0" y="16" width="140" height="12" rx="6" fill="#e86b5f"/>
         <rect x="16" y="34" width="84" height="32" rx="4" fill="#2b3a67"/>
-        <g transform="translate(40 30) scale(.34)">${inner(P.face(p.avatar, { happy: true }))}</g>
+        ${P.faceAt(p.avatar, 40, 28, 34)}
         <rect x="12" y="64" width="92" height="8" rx="2" fill="#c98f58"/>
         ${['apple', 'banana', 'orange', 'grape'].map((f, i) => fruitG(f, 18 + i * 20, 54, .16)).join('')}
         <rect x="108" y="34" width="24" height="18" rx="3" fill="#bfe6f5" class="win"/>
@@ -131,7 +131,7 @@ ET.town = (() => {
         <path d="M-8 34 Q52 -12 112 34Z" fill="#d98f7a"/>
         <path d="M4 50 h96" stroke="#e8cdb6" stroke-width="2"/>
         ${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${i * 15 + 2} 40 h13 v8 a6.5 6.5 0 0 1 -13 0z" fill="${i % 2 ? '#fff' : '#9cc5a1'}"/>`).join('')}
-        <g transform="translate(36 40) scale(.32)">${inner(P.face(p.avatar, { happy: true }))}</g>
+        ${P.faceAt(p.avatar, 36, 38, 32)}
         <rect x="6" y="72" width="92" height="12" rx="4" fill="#c49a6c"/>
         ${['apple', 'orange', 'pear', 'peach', 'grape'].map((f, i) => fruitG(f, 12 + i * 18, 62, .15)).join('')}
       </g>

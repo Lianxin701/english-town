@@ -26,7 +26,7 @@ ET.game = (() => {
     2: { zh: '數字屋開張了！可以學數字 1–20', en: 'The Number House is open!' },
     3: { zh: '客人開始點「好幾個」水果了（例如 three apples）', en: 'Customers now order more than one!' },
     4: { zh: '介面改成英文為主，中文變成小字提示', en: 'The menus are now in English first.' },
-    5: { zh: '新造型：帽子', en: 'New look: a hat!' }
+    5: { zh: '解鎖更快的語速挑戰', en: 'Faster speaking challenges!' }
   };
 
   function addXp(p, amount) {

@@ -109,7 +109,8 @@ window.ET = window.ET || {};
       choose: id => {
         S.setCurrent(id);
         const p = S.current();
-        if (p.ageGroup === 'adult' && p.avatar.type === 'person' && p.avatar.style !== 'adult') { p.avatar = ET.people.toAdult(p.avatar); S.save(); }
+        if (p.avatar.type === 'person') { p.avatar = p.ageGroup === 'adult' ? ET.people.toAdult(p.avatar) : { type: 'pic', set: 'teen', i: ET.people.toAdult(p.avatar).i }; S.save(); }
+        else if (p.ageGroup === 'adult' && p.avatar.type === 'pic' && p.avatar.set !== 'adult') { p.avatar = ET.people.toAdult(p.avatar); S.save(); }
         SP.sfx.tap(); screenTown();
       },
       add: screenNewProfile,
@@ -124,7 +125,7 @@ window.ET = window.ET || {};
     const chosen = { age: null, avatar: { kind: kinds[0], hat: null }, idx: 0 };
     const charGrid = () => {
       if (chosen.age === 'teen' || chosen.age === 'adult') {
-        return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="人物 ${i + 1}">${ET.people.person(pr, { happy: true })}</button>`).join('');
+        return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="人物 ${i + 1}">${ET.people.face(pr)}</button>`).join('');
       }
       return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('');
     };
@@ -438,7 +439,7 @@ window.ET = window.ET || {};
     if (perfect) { sh.coins += 10; sh.xp += 10; }
     p.coins += sh.coins;
     const ups = G.addXp(p, sh.xp);
-    if (ups.includes(5)) { if (p.avatar.type === 'person') { if (!p.avatar.acc) p.avatar.acc = p.avatar.style === 'adult' ? 'scarf' : 'cap'; } else if (!p.avatar.hat) p.avatar.hat = 'tophat'; }
+    if (ups.includes(5)) { if (p.avatar.type === 'person' || p.avatar.type === 'pic') { /* 人物頭像不加帽子 */ } else if (!p.avatar.hat) p.avatar.hat = 'tophat'; }
     G.markToday(p);
     p.shifts = (p.shifts || 0) + 1;
     S.save();

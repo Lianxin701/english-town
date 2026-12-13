@@ -93,27 +93,6 @@ ET.people = (() => {
       <path d="M50 49 q-2 6 1 8" stroke="#b07a5a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
       ${adultAcc(av.acc, hc)}${av.acc === 'beard' ? '' : mouth}`);
   }
-  const presetsAdult = [
-    { type: 'person', style: 'adult', skin: adultSkins[0], hair: 'side', hairColor: adultHairColors[1], shirt: adultTops[0], acc: null },
-    { type: 'person', style: 'adult', skin: adultSkins[1], hair: 'longA', hairColor: adultHairColors[0], shirt: adultTops[4], acc: 'earrings' },
-    { type: 'person', style: 'adult', skin: adultSkins[2], hair: 'shortA', hairColor: adultHairColors[0], shirt: adultTops[3], acc: 'glasses' },
-    { type: 'person', style: 'adult', skin: adultSkins[0], hair: 'bunA', hairColor: adultHairColors[2], shirt: adultTops[6], acc: 'glasses' },
-    { type: 'person', style: 'adult', skin: adultSkins[3], hair: 'bald', hairColor: adultHairColors[0], shirt: adultTops[1], acc: 'beard' },
-    { type: 'person', style: 'adult', skin: adultSkins[1], hair: 'ponytail', hairColor: adultHairColors[5], shirt: adultTops[5], acc: 'scarf' },
-    { type: 'person', style: 'adult', skin: adultSkins[4], hair: 'wavy', hairColor: adultHairColors[0], shirt: adultTops[2], acc: 'earrings' },
-    { type: 'person', style: 'adult', skin: adultSkins[1], hair: 'shortA', hairColor: adultHairColors[4], shirt: adultTops[7], acc: 'glasses' }
-  ];
-  function randomAdult() {
-    const hairStyle = rand(adultHairStyles);
-    return { type: 'person', style: 'adult', skin: rand(adultSkins), hair: hairStyle, hairColor: rand(adultHairColors), shirt: rand(adultTops), acc: rand([null, null, 'glasses', 'earrings', 'scarf', hairStyle === 'bald' || hairStyle === 'shortA' ? 'beard' : null]) };
-  }
-  /* 舊的成人玩家（用青少年畫風建立）改成成人畫風 */
-  const hairMap = { short: 'shortA', long: 'longA', bun: 'bunA', curly: 'wavy', spiky: 'side', bob: 'longA', buzz: 'bald' };
-  function toAdult(av) {
-    if (!av || av.type !== 'person' || av.style === 'adult') return av;
-    return { type: 'person', style: 'adult', skin: av.skin, hair: hairMap[av.hair] || 'side', hairColor: av.hairColor, shirt: rand(adultTops), acc: ['glasses'].includes(av.acc) ? av.acc : null };
-  }
-
   /* 人物頭像（胸像） */
   function person(av = {}, opts = {}) {
     if (av.style === 'adult') return personAdult(av, opts);
@@ -138,20 +117,23 @@ ET.people = (() => {
       ${accessory(av.acc)}`);
   }
 
-  /* 建立玩家時可選的人物 */
-  const presets = [
-    { type: 'person', skin: skins[0], hair: 'short', hairColor: hairColors[0], shirt: shirts[0], acc: null },
-    { type: 'person', skin: skins[1], hair: 'long', hairColor: hairColors[1], shirt: shirts[2], acc: null },
-    { type: 'person', skin: skins[2], hair: 'curly', hairColor: hairColors[0], shirt: shirts[5], acc: 'headphones' },
-    { type: 'person', skin: skins[0], hair: 'bun', hairColor: hairColors[3], shirt: shirts[4], acc: 'glasses' },
-    { type: 'person', skin: skins[3], hair: 'spiky', hairColor: hairColors[0], shirt: shirts[1], acc: 'cap' },
-    { type: 'person', skin: skins[1], hair: 'bob', hairColor: hairColors[4], shirt: shirts[7], acc: null },
-    { type: 'person', skin: skins[4], hair: 'buzz', hairColor: hairColors[0], shirt: shirts[6], acc: 'glasses' },
-    { type: 'person', skin: skins[2], hair: 'long', hairColor: hairColors[0], shirt: shirts[3], acc: 'beanie' }
-  ];
-
-  function randomPerson() {
-    return { type: 'person', skin: rand(skins), hair: rand(hairStyles), hairColor: rand(hairColors), shirt: rand(shirts), acc: rand([null, null, 'glasses', 'headphones', 'cap', 'beanie']) };
+  /* ---------- 現成頭像素材（DiceBear：Lorelei／Notionists，CC0） ---------- */
+  const PICS = window.ET_AVATARS || { teen: [], adult: [] };
+  const hashStr = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); };
+  function legacyToPic(av) {
+    const set = av.style === 'adult' ? 'adult' : 'teen';
+    return { type: 'pic', set, i: hashStr(JSON.stringify(av)) % Math.max(1, PICS[set].length) };
+  }
+  function pic(av) { const list = PICS[av.set] || PICS.teen; return list[av.i % list.length] || ''; }
+  const presets = PICS.teen.slice(0, 12).map((_, i) => ({ type: 'pic', set: 'teen', i }));
+  const presetsAdult = PICS.adult.slice(0, 12).map((_, i) => ({ type: 'pic', set: 'adult', i }));
+  function randomPerson() { return { type: 'pic', set: 'teen', i: Math.floor(Math.random() * PICS.teen.length) }; }
+  function randomAdult() { return { type: 'pic', set: 'adult', i: Math.floor(Math.random() * PICS.adult.length) }; }
+  function toAdult(av) {
+    if (!av) return av;
+    if (av.type === 'pic') return av.set === 'adult' ? av : { type: 'pic', set: 'adult', i: av.i % PICS.adult.length };
+    if (av.type === 'person') return { type: 'pic', set: 'adult', i: legacyToPic(av).i % PICS.adult.length };
+    return av;
   }
 
   /* 依年齡產生客人：小孩看動物，青少年和成人看人物 */
@@ -160,35 +142,34 @@ ET.people = (() => {
     return ageGroup === 'adult' ? randomAdult() : randomPerson();
   }
 
-  /* 任何頭像（動物或人物） */
+  /* 任何頭像（動物、現成頭像、舊版人物） */
   function face(av, opts = {}) {
-    if (av && av.type === 'person') return person(av, opts);
+    if (av && av.type === 'pic') return pic(av);
+    if (av && av.type === 'person') return pic(legacyToPic(av));
     return A.animal((av && av.kind) || 'cat', null, { happy: opts.happy, hat: av && av.hat });
+  }
+  /* 把頭像放進另一張 SVG 的指定位置（x, y, 大小） */
+  function faceAt(av, x, y, size, opts = { happy: true }) {
+    return face(av, opts).replace(/^<svg([^>]*)>/, (m, attrs) => `<svg${attrs.replace(/\s(width|height|x|y|class)="[^"]*"/g, '')} x="${x}" y="${y}" width="${size}" height="${size}">`);
   }
 
   const inner = s => s.replace(/^<svg[^>]*>|<\/svg>$/g, '');
 
   /* 在小鎮裡走路的全身小角色 */
   function walker(av) {
-    const isPerson = av && av.type === 'person';
-    const shirt = isPerson ? (av.shirt || shirts[0]) : ({ cat: '#f2a541', bear: '#5bb08a', rabbit: '#e0709e', dog: '#4f9bd9', fox: '#9a6fd6', panda: '#e86b5f' }[av && av.kind] || '#4f9bd9');
-    const pants = isPerson ? '#3b4a6b' : '#6b5040';
-    if (isPerson && av.style === 'adult') {
-      return A.svg(`
-      <ellipse cx="50" cy="136" rx="18" ry="3.5" fill="#000" opacity=".15"/>
-      <g class="leg-l"><rect x="40" y="104" width="8" height="30" rx="3" fill="#3d4148"/><rect x="38" y="131" width="11" height="5" rx="2" fill="#2a2a2e"/></g>
-      <g class="leg-r"><rect x="52" y="104" width="8" height="30" rx="3" fill="#3d4148"/><rect x="51" y="131" width="11" height="5" rx="2" fill="#2a2a2e"/></g>
-      <rect x="33" y="72" width="34" height="38" rx="8" fill="${av.shirt || adultTops[0]}"/>
-      <path d="M44 72 L50 84 L56 72Z" fill="#f4f1ea"/>
-      <g transform="translate(14 -4) scale(.72)">${inner(person(av, { happy: true }))}</g>`, '0 0 100 140', 'walker-svg');
-    }
+    const isPic = av && (av.type === 'pic' || av.type === 'person');
+    const tops = ['#4f9bd9', '#2ec4b6', '#e86b5f', '#f2a541', '#9a6fd6', '#5bb08a', '#3b4a6b', '#e0709e', '#6b7b6a', '#8a6f5a'];
+    const shirt = isPic ? (av.set === 'adult' || av.style === 'adult' ? ['#3b4a5c', '#6b7b6a', '#8a6f5a', '#2f5d62', '#4a5a78'][(av.i || 0) % 5] : tops[(av.i || 0) % tops.length])
+      : ({ cat: '#f2a541', bear: '#5bb08a', rabbit: '#e0709e', dog: '#4f9bd9', fox: '#9a6fd6', panda: '#e86b5f' }[av && av.kind] || '#4f9bd9');
+    const pants = isPic ? '#3d4148' : '#6b5040';
+    const head = isPic ? faceAt(av, 16, 0, 68) : `<g transform="translate(5 -2) scale(.9)">${inner(face(av, { happy: true }))}</g>`;
     return A.svg(`
       <ellipse cx="50" cy="136" rx="20" ry="4" fill="#000" opacity=".15"/>
-      <g class="leg-l"><rect x="38" y="108" width="10" height="24" rx="5" fill="${pants}"/></g>
-      <g class="leg-r"><rect x="52" y="108" width="10" height="24" rx="5" fill="${pants}"/></g>
-      <rect x="30" y="80" width="40" height="34" rx="14" fill="${shirt}"/>
-      <g transform="translate(5 -2) scale(.9)">${inner(face(av, { happy: true }))}</g>`, '0 0 100 140', 'walker-svg');
+      <g class="leg-l"><rect x="38" y="106" width="10" height="27" rx="5" fill="${pants}"/></g>
+      <g class="leg-r"><rect x="52" y="106" width="10" height="27" rx="5" fill="${pants}"/></g>
+      <rect x="30" y="${isPic ? 64 : 80}" width="40" height="${isPic ? 48 : 34}" rx="14" fill="${shirt}"/>
+      ${head}`, '0 0 100 140', 'walker-svg');
   }
 
-  return { person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, walker, inner };
+  return { person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
 })();
