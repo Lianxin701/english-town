@@ -586,13 +586,18 @@ window.ET = window.ET || {};
       </section>
       <section class="panel">
         <h3>聲音角色 <small>錄音室品質，每台裝置都一樣</small></h3>
+        <p class="muted">按「▶ 試聽」只會播放聲音，不會改變設定；確定喜歡再按「選用」。</p>
         <div class="vcards">${(ET.voicePacks || []).map(pk => {
           const ready = SP.audioReady(pk);
           const on = ready && (st.voicePack || ET.voicePacks[0].id) === pk.id && st.voicePack !== 'device';
-          return `<button class="vcard ${on ? 'on' : ''}" data-act="pack" data-arg="${pk.id}" ${ready ? '' : 'disabled'}>
-            <b>${esc(pk.name)}</b><small>${esc(pk.desc)}</small><span>${ready ? '▶ 試聽並選用' : '尚未錄音'}</span></button>`;
+          return `<div class="vcard pack ${on ? 'on' : ''} ${ready ? '' : 'off'}">
+            <b>${esc(pk.name)}</b><small>${esc(pk.desc)}</small>
+            ${ready ? `<div class="vbtns"><button class="btn sm" data-act="packplay" data-arg="${pk.id}">▶ 試聽</button>
+            ${on ? '<span class="inuse">✓ 使用中</span>' : `<button class="btn sm primary" data-act="pack" data-arg="${pk.id}">選用</button>`}</div>` : '<span>尚未錄音</span>'}</div>`;
         }).join('')}
-          <button class="vcard ${st.voicePack === 'device' || !(ET.voicePacks || []).some(pk => SP.audioReady(pk)) ? 'on' : ''}" data-act="pack" data-arg="device"><b>裝置內建語音</b><small>用這台裝置的聲音</small><span>▶ 選用</span></button>
+          <div class="vcard pack ${st.voicePack === 'device' || !(ET.voicePacks || []).some(pk => SP.audioReady(pk)) ? 'on' : ''}"><b>裝置內建語音</b><small>用這台裝置的聲音</small>
+            <div class="vbtns"><button class="btn sm" data-act="packplay" data-arg="device">▶ 試聽</button>
+            ${st.voicePack === 'device' ? '<span class="inuse">✓ 使用中</span>' : '<button class="btn sm primary" data-act="pack" data-arg="device">選用</button>'}</div></div>
         </div>
       </section>
       <section class="panel">
@@ -649,9 +654,17 @@ window.ET = window.ET || {};
     bind($app, {
       back: screenProfiles,
       mute: () => { st.muted = !st.muted; S.save(); screenSettings(); },
+      packplay: (id, el) => {
+        // 只試聽，不改設定
+        const pk = (ET.voicePacks || []).find(x => x.id === id);
+        const opt = id === 'device' ? { device: true } : { pack: pk };
+        $app.querySelectorAll('[data-act=packplay]').forEach(b => b.classList.remove('playing'));
+        el.classList.add('playing');
+        SP.speakZh('你好，歡迎來到英文小鎮！', opt).then(() => SP.speak('Hello! I want an apple, please.', Object.assign({ rate: 0.9 }, opt))).then(() => el.classList.remove('playing'));
+      },
       pack: id => {
         st.voicePack = id; S.save(); screenSettings();
-        SP.speakZh('你好，歡迎來到英文小鎮！').then(() => SP.speak('Hello! I want an apple, please.', { rate: 0.9 }));
+        toast('已選用 ✓');
       },
       pickvoice: arg => {
         const i = arg.indexOf('|'); const kind = arg.slice(0, i); const uri = arg.slice(i + 1);

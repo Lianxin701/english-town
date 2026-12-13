@@ -451,3 +451,10 @@ body[data-age="adult"] .stats .ico, body[data-age="adult"] .world-tip .ico, body
 /* ================= 不轉身：一律面向前方 ================= */
 .world .actor .walker-svg, .world .actor .body-sprite,
 .world .actor.flip .walker-svg, .world .actor.flip .body-sprite { transform: none !important; animation: none !important; filter: none; }
+.vcard.pack { cursor: default; }
+.vcard.pack.off { opacity: .5; }
+.vbtns { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.vbtns .btn.sm { min-height: 36px; padding: 6px 12px; font-size: .85rem; }
+.inuse { font-weight: 800; color: var(--green-d); font-size: .85rem; }
+.btn.playing { box-shadow: inset 0 0 0 2px var(--blue); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .6; } }

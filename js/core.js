@@ -153,7 +153,7 @@ ET.speech = (() => {
     const { lang = 'en-US', rate = 0.9, voice = null } = opts;
     if (muted() || !text) return Promise.resolve();
     const kind = /^zh/i.test(lang) ? 'zh' : 'en';
-    const pack = voice ? null : currentPack();
+    const pack = (voice || opts.device) ? null : (opts.pack && audioReady(opts.pack) ? opts.pack : currentPack());
     const src = pack && audioFile(pack, kind, text);
     if (src) {
       try { synth && synth.cancel(); } catch (e) { /* ignore */ }
