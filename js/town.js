@@ -214,7 +214,7 @@ ET.town = (() => {
     /* 居民：在路上散步，點一下會打招呼 */
     const npcLayer = world.querySelector('.npcs');
     const npcs = [0, 1, 2].map(i => {
-      const av = theme === 'kid' ? { kind: Object.keys(A.animalKinds)[(i * 2 + 1) % 6], hat: [null, 'bow', 'cap'][i] } : P.randomPerson();
+      const av = theme === 'kid' ? { kind: Object.keys(A.animalKinds)[(i * 2 + 1) % 6], hat: [null, 'bow', 'cap'][i] } : theme === 'adult' ? P.randomAdult() : P.randomPerson();
       const el = document.createElement('button');
       el.className = 'actor npc';
       el.setAttribute('aria-label', '居民 Neighbor');

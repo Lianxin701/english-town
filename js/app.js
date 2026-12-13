@@ -106,7 +106,12 @@ window.ET = window.ET || {};
       ${board}
       <footer class="foot"><button class="btn ghost" data-act="settings">⚙️ 設定與存檔 Settings</button></footer>`);
     bind($app, {
-      choose: id => { S.setCurrent(id); SP.sfx.tap(); screenTown(); },
+      choose: id => {
+        S.setCurrent(id);
+        const p = S.current();
+        if (p.ageGroup === 'adult' && p.avatar.type === 'person' && p.avatar.style !== 'adult') { p.avatar = ET.people.toAdult(p.avatar); S.save(); }
+        SP.sfx.tap(); screenTown();
+      },
       add: screenNewProfile,
       settings: screenSettings
     });
@@ -115,11 +120,11 @@ window.ET = window.ET || {};
   /* ================= 新增玩家 ================= */
   function screenNewProfile() {
     const kinds = Object.keys(A.animalKinds);
-    const presets = ET.people.presets;
+    const presetsFor = () => chosen.age === 'adult' ? ET.people.presetsAdult : ET.people.presets;
     const chosen = { age: null, avatar: { kind: kinds[0], hat: null }, idx: 0 };
     const charGrid = () => {
       if (chosen.age === 'teen' || chosen.age === 'adult') {
-        return presets.map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="人物 ${i + 1}">${ET.people.person(pr, { happy: true })}</button>`).join('');
+        return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="人物 ${i + 1}">${ET.people.person(pr, { happy: true })}</button>`).join('');
       }
       return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('');
     };
@@ -143,14 +148,14 @@ window.ET = window.ET || {};
       back: screenProfiles,
       pick: (i, el) => {
         chosen.idx = +i;
-        chosen.avatar = (chosen.age === 'teen' || chosen.age === 'adult') ? Object.assign({}, presets[+i]) : { kind: kinds[+i], hat: null };
+        chosen.avatar = (chosen.age === 'teen' || chosen.age === 'adult') ? Object.assign({}, presetsFor()[+i]) : { kind: kinds[+i], hat: null };
         $app.querySelectorAll('.avpick').forEach(b => b.classList.toggle('on', b === el)); SP.sfx.tap();
       },
       age: (a, el) => {
-        const wasPerson = chosen.age === 'teen' || chosen.age === 'adult';
         chosen.age = a;
         const isPerson = a === 'teen' || a === 'adult';
-        if (wasPerson !== isPerson || !chosen.avatar) { chosen.idx = 0; chosen.avatar = isPerson ? Object.assign({}, presets[0]) : { kind: kinds[0], hat: null }; }
+        chosen.idx = Math.min(chosen.idx, (isPerson ? presetsFor() : kinds).length - 1);
+        chosen.avatar = isPerson ? Object.assign({}, presetsFor()[chosen.idx]) : { kind: kinds[chosen.idx], hat: null };
         document.body.dataset.age = a;
         $app.querySelectorAll('.agepick').forEach(b => b.classList.toggle('on', b === el));
         document.getElementById('chars').innerHTML = charGrid();
@@ -433,7 +438,7 @@ window.ET = window.ET || {};
     if (perfect) { sh.coins += 10; sh.xp += 10; }
     p.coins += sh.coins;
     const ups = G.addXp(p, sh.xp);
-    if (ups.includes(5)) { if (p.avatar.type === 'person') { if (!p.avatar.acc) p.avatar.acc = 'cap'; } else if (!p.avatar.hat) p.avatar.hat = 'tophat'; }
+    if (ups.includes(5)) { if (p.avatar.type === 'person') { if (!p.avatar.acc) p.avatar.acc = p.avatar.style === 'adult' ? 'scarf' : 'cap'; } else if (!p.avatar.hat) p.avatar.hat = 'tophat'; }
     G.markToday(p);
     p.shifts = (p.shifts || 0) + 1;
     S.save();
