@@ -63,6 +63,6 @@ assets/icon.svg   網站圖示
 ## 素材來源
 
 - 青少年與成人頭像：專案擁有者提供的人物插圖，去背後存放在 assets/avatars/
-- 小孩版動物角色：[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D 圖（MIT License, Copyright (c) Microsoft Corporation）
+- 小孩版動物角色：專案擁有者提供的動物角色插圖，去背後存放在 assets/animals/
 - 其他插圖（小鎮、水果、圖示）：本專案原創
 - 語音：Microsoft Azure 語音服務預先錄製

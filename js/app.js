@@ -128,7 +128,7 @@ window.ET = window.ET || {};
       if (chosen.age === 'teen' || chosen.age === 'adult') {
         return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${esc(ET.people.picName(pr))}">${ET.people.face(pr)}<span>${esc(ET.people.picName(pr))}</span></button>`).join('');
       }
-      return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${kindZh(k)}">${ET.people.face({ kind: k })}<span>${kindZh(k)}</span></button>`).join('');
+      return kinds.map((k, i) => { const a = ET.people.animals.find(x => x.kind === k); return `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${kindZh(k)}">${ET.people.face({ kind: k })}<span>${kindZh(k)}${a && a.name ? `<small> ${esc(a.name)}</small>` : ''}</span></button>`; }).join('');
     };
     render(`
       <header class="bar"><button class="btn ghost sm" data-act="back">← 返回</button><h2>新增玩家 <small>New player</small></h2></header>

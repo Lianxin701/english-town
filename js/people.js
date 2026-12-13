@@ -119,8 +119,10 @@ ET.people = (() => {
 
   /* ---------- 小孩版動物：3D 動物圖（assets/animals/） ---------- */
   const ANIMALS = window.ET_ANIMALS || [];
-  const animalInfo = kind => ANIMALS.find(a => a.kind === kind) || ANIMALS[0];
-  const animalImg = kind => { const a = animalInfo(kind); return a ? `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><image href="${a.src}" x="4" y="4" width="92" height="92"/></svg>` : ''; };
+  /* 舊版動物對應到新角色 */
+  const oldKinds = { dog: 'otter', koala: 'bear', tiger: 'lion', hamster: 'rabbit' };
+  const animalInfo = kind => ANIMALS.find(a => a.kind === kind) || ANIMALS.find(a => a.kind === oldKinds[kind]) || ANIMALS[0];
+  const animalImg = kind => { const a = animalInfo(kind); return a ? `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><image href="${a.src}" width="100" height="100"/></svg>` : ''; };
 
   /* ---------- 頭像素材：去背的人物插圖（assets/avatars/） ---------- */
   const PICS = window.ET_AVATARS || { teen: [], adult: [] };
@@ -185,7 +187,7 @@ ET.people = (() => {
     const shirt = isPic ? (av.set === 'adult' || av.style === 'adult' ? ['#3b4a5c', '#6b7b6a', '#8a6f5a', '#2f5d62', '#4a5a78'][(av.i || 0) % 5] : tops[(av.i || 0) % tops.length])
       : ((ANIMALS.length && av && animalInfo(av.kind) && animalInfo(av.kind).color) || '#4f9bd9');
     const pants = isPic ? '#3d4148' : '#6b5040';
-    const info = isPic ? picInfo(av.type === 'pic' ? av : legacyToPic(av)) : null;
+    const info = isPic ? picInfo(av.type === 'pic' ? av : legacyToPic(av)) : (ANIMALS.length && av ? animalInfo(av.kind) : null);
     if (info && info.body) {
       /* 全身人物圖：高度 136，置中 */
       const h = 136, w = Math.round(h * info.bw / info.bh);
@@ -201,5 +203,5 @@ ET.people = (() => {
       ${head}`, '0 0 100 140', 'walker-svg');
   }
 
-  return { animals: ANIMALS, othersFor, picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
+  return { animals: ANIMALS, animalInfo, othersFor, picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
 })();
