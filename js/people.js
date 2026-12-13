@@ -117,16 +117,18 @@ ET.people = (() => {
       ${accessory(av.acc)}`);
   }
 
-  /* ---------- 現成頭像素材（DiceBear：Lorelei／Notionists，CC0） ---------- */
+  /* ---------- 頭像素材：去背的人物插圖（assets/avatars/） ---------- */
   const PICS = window.ET_AVATARS || { teen: [], adult: [] };
   const hashStr = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); };
   function legacyToPic(av) {
     const set = av.style === 'adult' ? 'adult' : 'teen';
     return { type: 'pic', set, i: hashStr(JSON.stringify(av)) % Math.max(1, PICS[set].length) };
   }
-  function pic(av) { const list = PICS[av.set] || PICS.teen; return list[av.i % list.length] || ''; }
-  const presets = PICS.teen.slice(0, 12).map((_, i) => ({ type: 'pic', set: 'teen', i }));
-  const presetsAdult = PICS.adult.slice(0, 12).map((_, i) => ({ type: 'pic', set: 'adult', i }));
+  function picInfo(av) { const list = PICS[av.set] || PICS.teen; return list[(av.i || 0) % list.length] || { src: '', name: '' }; }
+  function pic(av) { return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><image href="${picInfo(av).src}" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg>`; }
+  const picName = av => av && av.type === 'pic' ? picInfo(av).name : '';
+  const presets = PICS.teen.map((_, i) => ({ type: 'pic', set: 'teen', i }));
+  const presetsAdult = PICS.adult.map((_, i) => ({ type: 'pic', set: 'adult', i }));
   function randomPerson() { return { type: 'pic', set: 'teen', i: Math.floor(Math.random() * PICS.teen.length) }; }
   function randomAdult() { return { type: 'pic', set: 'adult', i: Math.floor(Math.random() * PICS.adult.length) }; }
   function toAdult(av) {
@@ -171,5 +173,5 @@ ET.people = (() => {
       ${head}`, '0 0 100 140', 'walker-svg');
   }
 
-  return { person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
+  return { picName, person, presets, presetsAdult, randomPerson, randomAdult, randomCustomer, toAdult, face, faceAt, walker, inner };
 })();

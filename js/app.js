@@ -125,7 +125,7 @@ window.ET = window.ET || {};
     const chosen = { age: null, avatar: { kind: kinds[0], hat: null }, idx: 0 };
     const charGrid = () => {
       if (chosen.age === 'teen' || chosen.age === 'adult') {
-        return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="人物 ${i + 1}">${ET.people.face(pr)}</button>`).join('');
+        return presetsFor().map((pr, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${esc(ET.people.picName(pr))}">${ET.people.face(pr)}<span>${esc(ET.people.picName(pr))}</span></button>`).join('');
       }
       return kinds.map((k, i) => `<button class="avpick ${chosen.idx === i ? 'on' : ''}" data-act="pick" data-arg="${i}" aria-label="${A.animalKinds[k].zh}">${A.animal(k, null, { happy: true })}<span>${A.animalKinds[k].zh}</span></button>`).join('');
     };

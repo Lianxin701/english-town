@@ -62,7 +62,6 @@ assets/icon.svg   網站圖示
 
 ## 素材來源
 
-- 青少年頭像：[Lorelei](https://www.dicebear.com/styles/lorelei/) by Lisa Wischofsky（CC0 1.0），透過 DiceBear 產生
-- 成人頭像：[Notionists](https://www.dicebear.com/styles/notionists/) by Zoish（CC0 1.0），透過 DiceBear 產生
+- 青少年與成人頭像：專案擁有者提供的人物插圖，去背後存放在 assets/avatars/
 - 其他插圖（小鎮、水果、動物、圖示）：本專案原創
 - 語音：Microsoft Azure 語音服務預先錄製
