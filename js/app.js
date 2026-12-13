@@ -496,7 +496,7 @@ window.ET = window.ET || {};
     render(`
       <header class="bar"><button class="btn ghost sm" data-act="back">← ${L('小鎮', 'Town')}</button><h2>${em('book', '📖')} ${L('單字圖鑑', 'Word book')}</h2></header>
       <div class="tabs">${tabs}</div>
-      <p class="muted center">${open ? `${u.zh} ${u.en}：學會 ${learned} / ${u.items.length}（點單字聽發音，★ 越多越熟）` : `🔒 升到 Lv 2 就會開放`}</p>
+      <p class="muted center">${open ? `${u.zh} ${u.en}：學會 ${learned} / ${u.items.length}（點單字聽發音，★ 越多越熟）` : `🔒 升到 Lv ${G.unitLevels[u.id] || 2} 就會開放`}</p>
       <div class="wgrid">${cells}</div>`);
     bind($app, {
       back: screenTown,

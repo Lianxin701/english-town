@@ -51,8 +51,15 @@ ET.art = (() => {
     return svg(fruits[id] || fruits.apple);
   }
 
+  function colorSwatch(hex) {
+    const light = /^#f[a-f]f[a-f]f[a-f]$/i.test(hex) || hex.toLowerCase() === '#fafafa';
+    return svg(`<path d="M50 10 C66 10 72 22 82 26 C94 31 92 48 88 58 C84 70 90 82 78 88 C66 94 58 86 48 88 C36 90 24 92 16 82 C8 72 14 62 12 50 C10 38 14 26 26 20 C34 16 40 10 50 10Z" fill="${hex}" stroke="${light ? '#c9c2b6' : 'rgba(0,0,0,.12)'}" stroke-width="${light ? 3 : 2}"/>
+      <ellipse cx="38" cy="34" rx="10" ry="6" fill="#fff" opacity=".35" transform="rotate(-25 38 34)"/>`);
+  }
   function item(it) {
     if (!it) return '';
+    if (it.type === 'color') return colorSwatch(it.hex);
+    if (it.type === 'pic') return svg(`<image href="${it.src}" x="2" y="2" width="96" height="96"/>`);
     if (it.type === 'letter') return letter(it.en);
     if (it.type === 'number') return number(it.value);
     return fruit(it.id);

@@ -22,7 +22,7 @@ const audioDir = path.join(root, 'audio');
 const ctx = { console };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ['data/units.js', 'js/game.js', 'js/voicepacks.js']) {
+for (const f of ['data/units.js', 'data/units2.js', 'js/game.js', 'js/voicepacks.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 }
 const ET = ctx.ET;

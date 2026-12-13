@@ -12,9 +12,12 @@ ET.game = (() => {
 
   /* ---- 解鎖與等級 ---- */
   function numbersOpen(p) { return p.level >= 2 || p.numbersUnlocked; }
+  /* 新單元的開放等級 */
+  const unitLevels = { colors: 2, animals: 3, clothes: 4, school: 5, weather: 6, family: 7 };
   function unlockedUnits(p) {
     const list = ['alphabet', 'fruits'];
     if (numbersOpen(p)) list.push('numbers');
+    Object.entries(unitLevels).forEach(([u, lv]) => { if (unitById[u] && (p.level >= lv || (u === 'colors' && p.numbersUnlocked))) list.push(u); });
     return list;
   }
   function canCount(p) { return numbersOpen(p) && p.level >= 3; }
@@ -23,11 +26,15 @@ ET.game = (() => {
 
   /* 升級時解鎖的內容（之後的階段會再加） */
   const levelRewards = {
-    2: { zh: '數字屋開張了！可以學數字 1–20', en: 'The Number House is open!' },
-    3: { zh: '客人開始點「好幾個」水果了（例如 three apples）', en: 'Customers now order more than one!' },
-    4: { zh: '介面改成英文為主，中文變成小字提示', en: 'The menus are now in English first.' },
-    5: { zh: '解鎖更快的語速挑戰', en: 'Faster speaking challenges!' }
+    2: { zh: '數字屋開張！新單元：數字、顏色', en: 'New: Numbers and Colors!' },
+    3: { zh: '新單元：動物；客人開始點「好幾個」水果', en: 'New: Animals!' },
+    4: { zh: '新單元：衣服；介面改成英文為主', en: 'New: Clothes!' },
+    5: { zh: '新單元：學校用品', en: 'New: School things!' },
+    6: { zh: '新單元：天氣', en: 'New: Weather!' },
+    7: { zh: '新單元：家庭', en: 'New: Family!' },
+    8: { zh: '全部單元都開放了，繼續加油！', en: 'All units unlocked!' }
   };
+
 
   function addXp(p, amount) {
     const ups = [];
@@ -76,6 +83,10 @@ ET.game = (() => {
   }
 
   function sentence(kind, item, n) {
+    if (item.say) {
+      if (kind === 'word') return { en: item.ask, zh: item.askZh };
+      return { en: item.say, zh: item.sayZh };
+    }
     if (item.type === 'fruit') {
       if (kind === 'listen') return { en: `I want ${item.article} ${item.en}, please.`, zh: `我想要一個${item.zh}。` };
       if (kind === 'word') return { en: 'What is this?', zh: '這是什麼？' };
@@ -176,7 +187,7 @@ ET.game = (() => {
 
   return {
     units, unitById, allItems, itemById, rand, shuffle,
-    numbersOpen, unlockedUnits, canCount, xpNeed, uiStage, levelRewards, addXp,
+    numbersOpen, unitLevels, unlockedUnits, canCount, xpNeed, uiStage, levelRewards, addXp,
     adapt, speechRate, nextWord, build, sentence, ladder, placementStart, placementQuestion, placementNext, applyPlacement,
     markToday, streakDays, decorItems
   };

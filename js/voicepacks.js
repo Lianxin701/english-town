@@ -37,6 +37,7 @@ ET.allPhrases = () => {
     en.add(it.ex);
     zh.add(it.zh);
     en.add(G.sentence('listen', it, 0).en);
+    if (it.say) en.add(G.sentence('word', it, 0).en);
     if (it.type === 'fruit') for (let n = 2; n <= 9; n++) en.add(G.sentence('count', it, n).en);
   });
   ['What is this?', 'What number is this?', 'Try again!',
