@@ -581,7 +581,7 @@ window.ET = window.ET || {};
       <section class="panel">
         <h3>語速</h3>
         <div class="row" style="justify-content:flex-start;margin-top:4px">
-          ${[[0.65, '🐢 很慢'], [0.85, '🙂 慢（預設）'], [1, '🐇 正常']].map(([v, t]) => `<button class="btn sm ${(st.speed || 0.85) === v ? 'primary' : 'ghost'}" data-act="speed" data-arg="${v}">${t}</button>`).join('')}
+          ${[[0.65, '🐢 很慢'], [0.8, '🐌 慢'], [0.9, '🙂 適中（預設）'], [1, '🐇 正常']].map(([v, t]) => `<button class="btn sm ${(st.speed || 0.9) === v ? 'primary' : 'ghost'}" data-act="speed" data-arg="${v}">${t}</button>`).join('')}
         </div>
       </section>
       <section class="panel">

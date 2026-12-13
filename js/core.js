@@ -158,7 +158,7 @@ ET.speech = (() => {
     if (src) {
       try { synth && synth.cancel(); } catch (e) { /* ignore */ }
       // 音檔用「學習者語速」錄製；再依設定的語速和慢速播放調整
-      const sp = ET.store.settings().speed || 0.85;
+      const sp = ET.store.settings().speed || 0.9;
       const pr = Math.max(0.5, Math.min(1.5, (rate / 0.9) * (sp / 0.85)));
       return playFile(src, pr).then(ok => ok ? undefined : speakDevice(text, opts));
     }
@@ -176,7 +176,7 @@ ET.speech = (() => {
       const v = voice || chosenVoice(kind);
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang;
       // 語速：設定頁可選，預設「慢」
-      const sp = ET.store.settings().speed || 0.85;
+      const sp = ET.store.settings().speed || 0.9;
       u.rate = Math.max(0.4, Math.min(1.3, rate * sp));
       let finished = false;
       const end = () => { if (!finished) { finished = true; resolve(); } };
