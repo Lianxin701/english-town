@@ -16,8 +16,14 @@ ET.store = (() => {
     if (!data.settings) data.settings = { muted: false };
     return data;
   }
-  function save() {
+  /* silent＝雲端合併時使用，不改更新時間、不觸發上傳 */
+  function save(silent) {
+    if (!silent) {
+      const cur = current();
+      if (cur) cur.updatedAt = Date.now();
+    }
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 私密模式等情況，仍可在這次遊玩中使用 */ }
+    if (!silent && ET.cloud) ET.cloud.schedule();
   }
   function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
@@ -28,7 +34,7 @@ ET.store = (() => {
       skill: ageGroup === 'kid' ? 1 : 2,
       streakRight: 0, streakWrong: 0,
       words: {}, focus: 'all', decor: [], days: [],
-      numbersUnlocked: false, placementDone: false, shifts: 0
+      numbersUnlocked: false, placementDone: false, shifts: 0, updatedAt: Date.now()
     };
     load().profiles.push(p);
     save();
@@ -41,6 +47,7 @@ ET.store = (() => {
   function remove(id) {
     const d = load();
     d.profiles = d.profiles.filter(p => p.id !== id);
+    d.deleted = [...new Set([...(d.deleted || []), id])];
     if (currentId === id) currentId = null;
     save();
   }

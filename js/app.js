@@ -85,11 +85,14 @@ window.ET = window.ET || {};
         <div class="pmeta">Lv ${p.level} · ⭐ ${ET.srs.learnedCount(p)} · 🔥 ${G.streakDays(p)}</div>
       </button>`).join('');
     let board = '';
-    if (list.length >= 2) {
-      const rows = list.map(p => ({ p, w: ET.srs.learnedThisWeek(p), d: G.streakDays(p) }))
-        .sort((a, b) => b.w - a.w || b.d - a.d)
-        .map((r, i) => `<li><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="mini-av">${avatarSVG(r.p, true)}</span><b>${esc(r.p.name)}</b><span>本週學會 ${r.w} 字</span><span>🔥 ${r.d} 天</span></li>`).join('');
-      board = `<section class="panel board"><h3>家庭排行榜 <small>Family board · 本週</small></h3><ol>${rows}</ol></section>`;
+    const showBoard = list.length >= 2 || (ET.cloud && ET.cloud.linked());
+    if (showBoard) {
+      board = `<section class="panel board"><h3>排行榜 <small>本週學會的單字</small></h3>
+        <div class="tabs board-tabs">
+          <button class="tab on" data-act="btab" data-arg="family">家庭</button>
+          <button class="tab" data-act="btab" data-arg="friends">好友</button>
+          <button class="tab" data-act="btab" data-arg="public">公開</button>
+        </div><ol id="boardlist"></ol><p class="muted" id="boardnote"></p></section>`;
     }
     render(`
       <header class="hero">
@@ -105,7 +108,29 @@ window.ET = window.ET || {};
       </section>
       ${board}
       <footer class="foot"><button class="btn ghost" data-act="settings">⚙️ 設定與存檔 Settings</button></footer>`);
+    const familyRows = () => list.map(p => ({ name: p.name, av: avatarSVG(p, true), w: ET.srs.learnedThisWeek(p), d: G.streakDays(p) }));
+    const drawBoard = rows => {
+      const el = document.getElementById('boardlist'); if (!el) return;
+      el.innerHTML = rows.length ? rows.sort((a, b) => b.w - a.w || b.d - a.d).slice(0, 20).map((r, i) => `<li><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="mini-av">${r.av || ''}</span><b>${esc(r.name)}</b><span>本週 ${r.w} 字</span><span>🔥 ${r.d} 天</span></li>`).join('') : '<li class="muted">還沒有資料</li>';
+    };
+    const showTab = async tab => {
+      $app.querySelectorAll('.board-tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.arg === tab));
+      const note = document.getElementById('boardnote'); if (!note) return;
+      note.textContent = '';
+      if (tab === 'family') { drawBoard(familyRows()); return; }
+      if (!ET.cloud.available()) { drawBoard([]); note.textContent = '好友和公開排行榜要在正式網站上使用。'; return; }
+      if (tab === 'friends' && !ET.cloud.linked()) { drawBoard([]); note.textContent = '先到「設定與存檔」建立雲端存檔，就能和好友互相比較。'; return; }
+      note.textContent = '讀取中…';
+      try {
+        const out = await ET.cloud.board(tab);
+        const icon = a => a === 'kid' ? '🧒' : a === 'teen' ? '🧑' : '🧑‍💼';
+        drawBoard(out.rows.map(r => ({ name: r.name, av: `<span class="age-ic">${icon(r.age)}</span>`, w: r.words, d: r.streak })));
+        note.textContent = tab === 'public' ? '公開排行榜只顯示有選擇參加的玩家暱稱。' : '';
+      } catch (e) { drawBoard([]); note.textContent = e.message; }
+    };
+    if (showBoard) drawBoard(familyRows());
     bind($app, {
+      btab: tab => showTab(tab),
       choose: id => {
         S.setCurrent(id);
         const p = S.current();
@@ -598,6 +623,40 @@ window.ET = window.ET || {};
       <b>${i + 1}. ${esc(short(v.name))}</b><small>${esc(v.lang)}${/natural|online|google|premium|enhanced/i.test(v.name) ? ' · 自然語音' : ''}</small><span>▶ 試聽並選用</span></button>`).join('')}</div>`;
   }
 
+  /* ---- 雲端存檔區塊 ---- */
+  function cloudPanel() {
+    const C = ET.cloud;
+    if (!C.available()) return `<section class="panel"><h3>☁️ 雲端存檔</h3><p class="muted">雲端存檔要在正式網站使用：english-town-6v7.pages.dev</p></section>`;
+    const info = C.info();
+    const list = S.profiles();
+    if (!info) return `<section class="panel"><h3>☁️ 雲端存檔 <small>免費・不需要 Email</small></h3>
+      <p class="muted">建立後會拿到一組「同步碼」。在別的手機、平板或電腦輸入同步碼和密碼，就能接著玩；每次玩完會自動上傳。</p>
+      <div class="cloud-form">
+        <input id="cpin" class="input" inputmode="numeric" maxlength="4" placeholder="設定 4 位數密碼" autocomplete="off">
+        <button class="btn primary" data-act="ccreate">建立雲端存檔</button>
+      </div>
+      <p class="muted" style="margin-top:12px">已經有同步碼了嗎？</p>
+      <div class="cloud-form">
+        <input id="lcode" class="input" placeholder="同步碼，例如 ET-7K3P-Q9MX" autocomplete="off">
+        <input id="lpin" class="input" inputmode="numeric" maxlength="4" placeholder="4 位數密碼" autocomplete="off">
+        <button class="btn" data-act="clogin">用同步碼登入</button>
+      </div>
+      <p class="err" id="cerr"></p></section>`;
+    const when = info.lastSync ? new Date(info.lastSync).toLocaleString('zh-TW', { hour12: false }) : '—';
+    return `<section class="panel"><h3>☁️ 雲端存檔 <small>已連線</small></h3>
+      <p>同步碼：<b class="code">${esc(info.code)}</b>　<button class="btn sm ghost" data-act="ccopy">複製</button></p>
+      <p class="muted">請把同步碼和密碼記下來（例如拍照），換裝置時要用。上次同步：${when}${C.error() ? `<br>⚠️ ${esc(C.error())}` : ''}</p>
+      <div class="row" style="justify-content:flex-start"><button class="btn" data-act="csync">🔄 立即同步</button><button class="btn ghost" data-act="clogout">這台裝置登出</button></div>
+      <h3 style="margin-top:16px">👥 好友</h3>
+      <p>我的好友碼：<b class="code">${esc(info.friendId)}</b> <small class="muted">（分享給朋友，不能用來登入）</small></p>
+      <div class="cloud-form"><input id="fcode" class="input" placeholder="輸入朋友的好友碼（8 碼）" autocomplete="off"><button class="btn" data-act="faddr">加好友</button></div>
+      ${(info.friends || []).length ? `<p class="muted">已加入：${info.friends.map(f => `<span class="chip">${esc(f)} <button class="chip-x" data-act="fdel" data-arg="${f}" aria-label="移除">✕</button></span>`).join(' ')}</p>` : ''}
+      <h3 style="margin-top:16px">🏆 公開排行榜</h3>
+      <p class="muted">勾選的玩家會用暱稱出現在公開排行榜（只顯示暱稱、年齡組、本週單字數和連續天數）。</p>
+      ${list.map(p => `<label class="pub-row"><input type="checkbox" data-pub="${p.id}" ${p.publicBoard ? 'checked' : ''}> ${avatarSVG(p, true)} <b>${esc(p.name)}</b></label>`).join('')}
+      <p class="err" id="cerr"></p></section>`;
+  }
+
   /* ================= 設定與存檔 ================= */
   function screenSettings() {
     const st = S.settings();
@@ -661,6 +720,7 @@ window.ET = window.ET || {};
           <li><b>Android（Chrome）：</b>點右上角「⋮」→「安裝應用程式」或「加到主畫面」</li>
         </ul>
       </section>
+      ${cloudPanel()}
       <section class="panel">
         <h3>存檔</h3>
         <p class="muted">進度存在這台裝置的瀏覽器裡。換裝置時，先在舊裝置「匯出」，再到新裝置「匯入」。清除瀏覽器資料會讓進度消失，建議偶爾匯出備份。</p>
@@ -671,6 +731,11 @@ window.ET = window.ET || {};
       </section>
       ${list.length ? `<section class="panel"><h3>刪除玩家</h3>${list.map(p => `<div class="del-row"><span class="mini-av">${avatarSVG(p, true)}</span><b>${esc(p.name)}</b><button class="btn sm danger" data-act="del" data-arg="${p.id}">刪除</button></div>`).join('')}</section>` : ''}
       <p class="muted center">英文小鎮 English Town · 第 1 版</p>`);
+    $app.querySelectorAll('[data-pub]').forEach(cb => cb.onchange = () => {
+      const p = S.get(cb.dataset.pub); if (!p) return;
+      p.publicBoard = cb.checked; p.updatedAt = Date.now(); S.save(true);
+      ET.cloud.sync().then(() => toast(cb.checked ? '已加入公開排行榜' : '已退出公開排行榜'));
+    });
     ['zh', 'en'].forEach(kind => {
       const sel = document.getElementById('v' + kind);
       sel.onchange = () => {
@@ -709,6 +774,34 @@ window.ET = window.ET || {};
         S.save(); screenSettings();
         if (kind === 'zh') SP.speakZh('你好，歡迎來到英文小鎮！'); else SP.speak('Hello! I want an apple, please.', { rate: 0.9 });
       },
+      ccreate: async () => {
+        const pin = document.getElementById('cpin').value.trim(), err = document.getElementById('cerr');
+        if (!/^\d{4}$/.test(pin)) { err.textContent = '密碼要是 4 位數字'; return; }
+        err.textContent = '建立中…';
+        try {
+          const out = await ET.cloud.create(pin);
+          await modal(`<h3>☁️ 雲端存檔建立好了！</h3><p>你的同步碼：</p><p class="bigcode">${esc(out.code)}</p><p>密碼：你剛剛設定的 4 位數字</p><p class="muted">請拍照或寫下來，在別的裝置輸入就能接著玩。</p>`, [{ id: 'ok', label: '我記下來了', cls: 'primary' }]);
+          screenSettings();
+        } catch (e) { err.textContent = e.message; }
+      },
+      clogin: async () => {
+        const code = document.getElementById('lcode').value.trim(), pin = document.getElementById('lpin').value.trim(), err = document.getElementById('cerr');
+        if (!code || !/^\d{4}$/.test(pin)) { err.textContent = '請輸入同步碼和 4 位數密碼'; return; }
+        err.textContent = '連線中…';
+        try { await ET.cloud.login(code, pin); toast('登入成功，進度已同步 ✓'); screenSettings(); }
+        catch (e) { err.textContent = e.message; }
+      },
+      csync: async () => { toast('同步中…'); await ET.cloud.sync(); screenSettings(); toast(ET.cloud.error() ? '同步失敗：' + ET.cloud.error() : '同步完成 ✓'); },
+      ccopy: () => { try { navigator.clipboard.writeText(ET.cloud.info().code); toast('已複製同步碼'); } catch (e) { toast('請手動記下同步碼'); } },
+      clogout: async () => {
+        const ans = await modal('<h3>這台裝置要登出雲端存檔嗎？</h3><p>雲端上的進度不會刪除，之後輸入同步碼和密碼可以再登入。這台裝置上的玩家也會保留。</p>', [{ id: 'no', label: '取消', cls: 'ghost' }, { id: 'yes', label: '登出', cls: 'danger' }]);
+        if (ans === 'yes') { ET.cloud.logout(); screenSettings(); }
+      },
+      faddr: () => {
+        const err = document.getElementById('cerr');
+        try { ET.cloud.addFriend(document.getElementById('fcode').value); toast('已加入好友 ✓'); screenSettings(); } catch (e) { err.textContent = e.message; }
+      },
+      fdel: id => { ET.cloud.removeFriend(id); screenSettings(); },
       speaking: () => { st.speaking = st.speaking === false; S.save(); screenSettings(); },
       speed: v => { st.speed = +v; S.save(); screenSettings(); SP.speak('Hello! I want an apple, please.', { rate: 0.9 }); },
       testzh: () => SP.speakZh('歡迎來到英文小鎮！我們一起來學英文吧。'),
@@ -744,5 +837,7 @@ window.ET = window.ET || {};
   /* ---- 啟動 ---- */
   S.load();
   screenProfiles();
+  // 有連線雲端存檔：開啟時先同步一次，有新進度就重新顯示
+  if (ET.cloud && ET.cloud.linked()) ET.cloud.sync().then(changed => { if (changed && !S.current()) screenProfiles(); });
   ET.debug = { screenTown, runShift, screenBook };
 })();
