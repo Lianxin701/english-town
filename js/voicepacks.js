@@ -45,7 +45,9 @@ ET.allPhrases = () => {
     'Great job! Welcome to English Town!', 'Level up! Great work!', 'Perfect! Amazing work!', 'Good job today!',
     'Hello! I want an apple, please.', 'This is the new English voice.',
     // 小鎮居民的招呼
-    'Hello!', 'Nice to see you!', 'How are you?', 'Have a nice day!', 'I love fruit!', 'See you later!', 'Good morning!', 'Good evening!'
+    'Hello!', 'Nice to see you!', 'How are you?', 'Have a nice day!', 'I love fruit!', 'See you later!', 'Good morning!', 'Good evening!',
+    // 多人遊戲
+    'Great game!', 'Great teamwork!'
   ].forEach(t => en.add(t));
   ['歡迎來到英文小鎮！我們先玩幾題小測驗。', '歡迎來到英文小鎮！我們一起來學英文吧。', '這是新的中文語音。', '你好，歡迎來到英文小鎮！'
   ].forEach(t => zh.add(t));

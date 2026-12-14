@@ -248,13 +248,16 @@ window.ET = window.ET || {};
         <button class="mbtn" data-act="focus">${icon('target')} ${L('本週主題', 'Weekly theme')}<em>${focusUnit ? focusUnit.zh : '全部'}</em></button>
         <button class="mbtn" data-act="decor">${icon('paint')} ${L('布置攤位', 'Decorate')}</button>
         <button class="mbtn" data-act="switch">${icon('people')} ${L('換玩家', 'Switch player')}</button>
-      </div></div></div>
+      </div>
+      <button class="btn big multi-btn" data-act="multi">🎮 ${L('多人遊戲', 'Play together')}<small>${L('同一台裝置 2–4 人', '2–4 players, one device')}</small></button>
+      </div></div>
       ${nextReward ? `<p class="next-reward">${em('gift', '🎁')} Lv ${p.level + 1}：${nextReward.zh}</p>` : ''}
       <p class="stats">${em('star', '⭐')} 已學會 ${ET.srs.learnedCount(p)} 個單字 · ${em('flame', '🔥')} 連續 ${G.streakDays(p)} 天</p>`);
     const go = { shop: runShift, book: () => screenBook(G.unlockedUnits(p)[0]), board: screenFocus, garden: screenDecor };
     ET.town.mount(document.getElementById('world'), p, { onAction: id => go[id] && go[id](), L, speak: SP.speak });
     bind($app, {
       open: runShift,
+      multi: () => ET.multi.setup(),
       book: () => screenBook(G.unlockedUnits(p)[0]),
       focus: screenFocus,
       decor: screenDecor,
@@ -734,6 +737,9 @@ window.ET = window.ET || {};
       if (document.getElementById('vzh')) screenSettings();
     });
   } catch (e) { /* ignore */ }
+
+  /* 給其他模組（多人遊戲、雲端）使用的共用工具 */
+  ET.ui = { render, bind, L, esc, toast, modal, icon, em, avatarSVG, screenTown: () => screenTown(), screenProfiles: () => screenProfiles(), screenSettings: () => screenSettings() };
 
   /* ---- 啟動 ---- */
   S.load();
